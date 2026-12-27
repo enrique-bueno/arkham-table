@@ -710,6 +710,13 @@ function setDeck(i,fn,src){
 }
 
 /* ---------- sheets ---------- */
+/* overlap the hand so up to six cards show at once; a seventh and beyond scroll */
+function fitHand(){
+  const h=$('#sx-hand');if(!h)return;const c=[...h.querySelectorAll('.hc')],n=c.length;if(n<2)return;
+  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),cw=c[0].offsetWidth;if(!cw||W<=cw)return;
+  const k=Math.min(n,6),step=Math.min(cw*0.87,(W-cw)/(k-1));
+  c.forEach((e,i)=>{e.style.marginLeft=i?(step-cw)+'px':'0';});
+}
 function open(s){U.sheets.push(s);render();}
 function closeSheet(){U.sheets.pop();render();}
 function invLabel(i){return G.inv[i]?G.inv[i].name:'';}
@@ -911,6 +918,7 @@ function render(){
   const top=U.sheets[U.sheets.length-1];
   let sh=top&&(G||['help','ref','games'].includes(top.t))?SHEET[top.t](top):'';
   if(top&&!sh){U.sheets.pop();return render();}
+  fitHand();
   $('#sheets').innerHTML=sh;
   if(U.pend&&U.pend.tz){const z=U.pend.tz;document.querySelectorAll('[data-z="'+z+'"]').forEach(e=>e.classList.add('tgz'));if(z==='enc')document.querySelectorAll('.enct').forEach(e=>e.classList.add('tgz'));if(G&&z==='deck'+G.active)document.querySelectorAll('[data-a="draw"]').forEach(e=>e.classList.add('tgz'));}
   document.querySelectorAll('[id^="sx-"]').forEach(e=>{if(keep[e.id])e.scrollLeft=keep[e.id];});
