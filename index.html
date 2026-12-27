@@ -226,15 +226,19 @@ const COLW=()=>WIDE()?420:innerWidth;
 const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 
 /* ---------- state ---------- */
-function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,last:{decks:[null,null],n:1}};}
+function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},del:{},last:{decks:[null,null],n:1}};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(blank(),s);}catch(e){}return blank();}
 let S=load(),G=S.game;
 const UNDO=[];
 const U={tab:'you',sheets:[],sel:null,setup:null,pend:null,edit:false,seal:null,arr:false,bagEdit:false};
-function save(){S.game=G;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-function touch(){S.ts=Date.now();schedulePush();}
-function mut(fn){UNDO.push(JSON.stringify(G));if(UNDO.length>60)UNDO.shift();fn();S.ts=Date.now();render();save();schedulePush();}
-function undo(){if(!UNDO.length)return toast('Nothing to undo');G=JSON.parse(UNDO.pop());S.ts=Date.now();render();save();schedulePush();toast('Undone');}
+const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function gameName(g){const inv=(g.inv||[]).filter(Boolean).map(v=>v.name).join(' & ');return g.scn.n+(inv?' · '+inv:'');}
+/* every game lives in the library; the one being played is kept there too */
+function stash(){if(!G)return;if(!G.id)G.id='legacy';if(!G.ts)G.ts=S.ts||Date.now();S.lib[G.id]={id:G.id,name:gameName(G),ts:G.ts,game:G};}
+function save(){stash();S.game=G;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function touch(){S.ts=Date.now();if(G)G.ts=S.ts;schedulePush();}
+function mut(fn){UNDO.push(JSON.stringify(G));if(UNDO.length>60)UNDO.shift();fn();S.ts=G.ts=Date.now();render();save();schedulePush();}
+function undo(){if(!UNDO.length)return toast('Nothing to undo');G=JSON.parse(UNDO.pop());S.ts=G.ts=Date.now();render();save();schedulePush();toast('Undone');}
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400);}
 const Z=n=>G.z[n]||(G.z[n]=[]);
 function find(id){for(const zn in G.z){const a=G.z[zn],i=a.findIndex(c=>c.id===id);if(i>=0)return {zone:zn,arr:a,i,inst:a[i]};}return null;}
@@ -619,7 +623,7 @@ function scrScn(){
 function scrMore(){
   const b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   return '<div class="top"><h1>Arkham Table Pocket</h1></div><div class="scroll"><div class="list" style="flex:none;overflow:visible">'
-    +b('fs','Full screen on / off')+b('add','Import a card')+b('ref','Reference: cards, round order, actions')+b('setup','New game','pri')+b('saveFile','Save game to a file')
+    +b('games','Games: continue, switch or delete','pri')+b('fs','Full screen on / off')+b('add','Import a card')+b('ref','Reference: cards, round order, actions')+b('setup','New game')+b('saveFile','Save game to a file')
     +'<label class="btn" style="justify-content:flex-start;padding:0 14px">Load game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
     +'<label class="f" style="margin-top:8px">Card images<select data-ch="imgSrc"><option value="ab"'+(S.settings.img==='ab'?' selected':'')+'>arkham.build, then ArkhamDB</option><option value="db"'+(S.settings.img==='db'?' selected':'')+'>ArkhamDB, then arkham.build</option><option value="off"'+(S.settings.img==='off'?' selected':'')+'>No images</option></select></label>'
     +syncHTML()+b('help','How it works')+'</div></div>';
@@ -630,9 +634,19 @@ function syncHTML(){
   if(AUTH.user)return h+'<p class="msg" style="margin:0">Signed in as '+esc(AUTH.user.email)+'. '+esc(U.ghMsg||'The game saves to your account a few seconds after each change.')+'</p><div class="row"><button class="btn pri" data-a="cloudSync">Sync now</button><button class="btn" data-a="signOut">Sign out</button></div>';
   return h+'<p class="msg" style="margin:0">'+esc(U.authMsg||'Not connected right now. The game is kept on this device and syncs when you are back online.')+'</p>'+(AUTH.ready?'<button class="btn pri" data-a="signIn">Sign in with Google</button>':'');
 }
+const when=t=>new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function shGames(){
+  const a=Object.values(S.lib).sort((x,y)=>y.ts-x.ts);
+  let h='<div class="sheet"><h2>Games<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">';
+  if(!a.length)h+='<p class="msg" style="margin:0">No games yet. Each game you set up is kept here until you delete it.</p>';
+  a.forEach(e=>{const on=G&&G.id===e.id;
+    h+='<div class="row" style="align-items:stretch"><button class="btn'+(on?' pri':'')+'" style="flex:1;min-width:0;height:auto;padding:9px 14px;flex-direction:column;align-items:flex-start;text-align:left" data-a="openGame" data-id="'+esc(e.id)+'"><b style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.name)+'</b><span style="font-size:13px;opacity:.8">'+(on?'Playing now · ':'')+when(e.ts)+'</span></button>'
+      +'<button class="btn" style="flex:none;width:54px;height:auto" data-a="delGame" data-id="'+esc(e.id)+'" aria-label="Delete '+esc(e.name)+'">✕</button></div>';});
+  return h+'<button class="btn pri" data-a="setup">New game</button></div></div></div>';
+}
 function shMore(){return '<div class="sheet">'+scrMore().replace('<div class="top"><h1>Arkham Table Pocket</h1></div>','<h2>Arkham Table Pocket<button class="x" data-a="close" aria-label="Close">✕</button></h2>')+'</div>';}
 function scrWelcome(){
-  return '<div class="welcome"><h1>Arkham Table Pocket</h1><p style="color:var(--mut);margin:0">A rules-free table for your phone. It shuffles, deals and counts; you run the game.</p><button class="btn pri" data-a="setup">Set up a game</button><button class="btn" data-a="help">How it works</button>'
+  return '<div class="welcome"><h1>Arkham Table Pocket</h1><p style="color:var(--mut);margin:0">A rules-free table for your phone. It shuffles, deals and counts; you run the game.</p><button class="btn pri" data-a="setup">Set up a game</button>'+(Object.keys(S.lib).length?'<button class="btn" data-a="games">Continue a game ('+Object.keys(S.lib).length+')</button>':'')+'<button class="btn" data-a="help">How it works</button>'
     +'<label class="btn" style="width:100%;max-width:300px">Load a saved game<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label></div>';
 }
 
@@ -858,9 +872,10 @@ function shHelp(){
    +'<li><b>Scenario</b> holds the chaos bag, the scenario reference card, the agenda and act, doom and the piles. Doom reads as agenda(total), so 3(6) is three on the agenda and six altogether.</li>'
    +'<li><b>Back</b>: your phone’s back gesture closes whatever is open; at the main screen, swipe back twice to leave.</li>'
    +'<li><b>Sync</b>: sign in with Google once on each device. The game then saves to your account a few seconds after each change, and the newest game loads when you open or return to the app.</li>'
+   +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
 }
-const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore};
+const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames};
 
 /* ---------- render ---------- */
 function render(){
@@ -987,7 +1002,8 @@ const ACT={
     if(!decks[0]&&!decks[1])return toast('Load a deck first');
     if(!s.sets.length)return toast('Pick at least one encounter set');
     S.last.n=s.n;s.decks.forEach((d,i)=>{if(i<s.n)S.last.decks[i]=d.data?{src:/^[{[]/.test(d.src.trim())?'':d.src,data:d.data}:null;});
-    G=newGame({scn:{id:sc.id,n:sc.n,lay:sc.lay},sets:s.sets,decks,bag:(D.bags[s.bagCycle]||D.bags.core)[s.diff],diff:s.diff,hands:true});
+    save();
+    G=newGame({scn:{id:sc.id,n:sc.n,lay:sc.lay},sets:s.sets,decks,bag:(D.bags[s.bagCycle]||D.bags.core)[s.diff],diff:s.diff,hands:true});G.id=gid();
     UNDO.length=0;U.setup=null;U.sheets=[];U.sel=null;U.tab='map';touch();save();render();toast('Tap a location, then a dot, to place each investigator');
   },
   addPick(d){const code=d.code,c=card(code);let id;
@@ -998,8 +1014,14 @@ const ACT={
     location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+GCLIENT+'&redirect_uri='+encodeURIComponent(REDIR)+'&response_type=id_token&scope='+encodeURIComponent('openid email')+'&nonce='+n+'&prompt=select_account';
   },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
+  games(){open({t:'games'});},
+  openGame(d){const e=S.lib[d.id];if(!e)return;if(G&&G.id===e.id){U.sheets=[];return render();}
+    save();G=e.game;S.ts=Date.now();UNDO.length=0;U.sheets=[];U.sel=null;U.pend=null;U.setup=null;U.tab='you';save();render();schedulePush();toast('Continuing '+e.name);},
+  delGame(d){const e=S.lib[d.id];if(!e||!confirm('Delete "'+e.name+'" from every device? This cannot be undone.'))return;
+    if(G&&G.id===e.id){G=null;UNDO.length=0;}
+    delete S.lib[d.id];S.del[d.id]=Date.now();S.ts=Date.now();save();render();schedulePush();},
   cloudSync(){U.ghMsg='Syncing…';render();cloudCheck(true);},
-  saveFile(){save();const o=JSON.parse(JSON.stringify(S));o.settings.gh=null;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='arkham-table-pocket-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+  saveFile(){save();const o={v:1,game:G};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='arkham-table-pocket-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 };
 function returnToks(){const b=G.bag;for(const t of b.out)if(t!=='bless'&&t!=='curse')b.in.push(t);b.out=[];}
 function drawTok(more){
@@ -1013,7 +1035,7 @@ const CH={
   suSetAdd(t){syncSetup();if(t.value)U.setup.sets.push(t.value);render();},
   suBagCy(t){U.setup.bagCycle=t.value;},suDiff(t){U.setup.diff=t.value;},
   deckFile(t){const i=+t.dataset.i,f=t.files[0];if(!f)return;syncSetup();const r=new FileReader();r.onload=()=>setDeck(i,()=>slimDeck(JSON.parse(r.result)),f.name);r.readAsText(f);},
-  loadFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||s.v!==1||!s.game||!s.game.z)throw 0;const own=S.settings.own;S=Object.assign(blank(),s);S.settings.own=own;G=S.game;UNDO.length=0;U.sheets=[];U.tab='you';touch();save();render();toast('Save loaded');}catch(e){toast('That file is not a Pocket save');}};r.readAsText(f);},
+  loadFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||s.v!==1||!s.game||!s.game.z)throw 0;save();G=s.game;if(!G.id||G.id==='legacy')G.id=gid();UNDO.length=0;U.sheets=[];U.tab='you';touch();save();render();toast('Save loaded');}catch(e){toast('That file is not a Pocket save');}};r.readAsText(f);},
   imgSrc(t){S.settings.img=t.value;for(const k in IMG)delete IMG[k];save();render();},
   symVal(t){mut(()=>{G.sym[t.dataset.t].m=+t.value||0;});},
   symKind(t){mut(()=>{G.sym[t.dataset.t].k=t.value;});}
@@ -1080,23 +1102,48 @@ async function cloudReq(method,body){
   if(!r.ok)throw new Error('the save service answered '+r.status+'.');
   return r.json();
 }
-async function cloudPull(){const j=await cloudReq('GET');if(!j||!j.fields)return null;try{return {ts:+j.fields.ts.integerValue,game:JSON.parse(j.fields.data.stringValue)};}catch(e){return null;}}
-async function cloudPush(){await cloudReq('PATCH',JSON.stringify({fields:{ts:{integerValue:String(S.ts||0)},data:{stringValue:JSON.stringify(G)}}}));}
+async function cloudPull(){
+  const j=await cloudReq('GET');if(!j||!j.fields)return null;
+  const f=j.fields,str=k=>f[k]&&f[k].stringValue;
+  try{
+    const r={ts:+(f.ts&&f.ts.integerValue)||0,cur:str('cur')||null,lib:str('lib')?JSON.parse(str('lib')):{},del:str('del')?JSON.parse(str('del')):{}};
+    if(!str('lib')&&str('data')){const g=JSON.parse(str('data'));if(g&&g.z){g.id=g.id||'legacy';g.ts=g.ts||r.ts;r.lib[g.id]={id:g.id,name:gameName(g),ts:g.ts,game:g};r.cur=g.id;}}
+    return r;
+  }catch(e){return null;}
+}
+async function cloudPush(){
+  stash();const lib=JSON.stringify(S.lib);
+  if(lib.length>900000)throw new Error('there are too many saved games to sync. Delete some under Games.');
+  await cloudReq('PATCH',JSON.stringify({fields:{ts:{integerValue:String(S.ts||0)},cur:{stringValue:G?G.id:''},lib:{stringValue:lib},del:{stringValue:JSON.stringify(S.del)}}}));
+}
 const clock=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 async function cloudCheck(manual){
   if(!AUTH.user||U.ghBusy)return;U.ghBusy=true;
   try{
-    const remote=await cloudPull();
-    const lt=S.ts||0,rt=(remote&&remote.ts)||0;
-    if(remote&&remote.game&&remote.game.z&&rt>lt){G=S.game=remote.game;S.ts=rt;UNDO.length=0;U.sheets=[];U.pend=null;U.setup=null;save();U.ghMsg='Resumed the game from your other device at '+clock()+'.';toast('Resumed the game from your other device');}
-    else if(G&&lt>rt){await cloudPush();U.ghMsg='Saved to your account at '+clock()+'.';}
-    else U.ghMsg='Up to date at '+clock()+'.';
+    const remote=await cloudPull();stash();
+    let need=!remote,resumed=false,took=false;
+    if(remote){
+      for(const id in remote.del)if(!(S.del[id]>=remote.del[id])){S.del[id]=remote.del[id];took=true;}
+      for(const id in S.del)if(!(remote.del[id]>=S.del[id]))need=true;
+      for(const id in remote.lib){const e=remote.lib[id];if(S.del[id]>=e.ts)continue;const l=S.lib[id];if(!l||e.ts>l.ts){S.lib[id]=e;took=true;}}
+      for(const id in S.lib){const l=S.lib[id];if(S.del[id]>=l.ts){delete S.lib[id];took=true;continue;}const e=remote.lib[id];if(!e||l.ts>e.ts)need=true;}
+      if(G&&!S.lib[G.id]){G=null;resumed=true;}
+      else if(G&&S.lib[G.id].game!==G){G=S.lib[G.id].game;resumed=true;}
+      const lt=S.ts||0;
+      if(remote.ts>lt){if(remote.cur&&S.lib[remote.cur]&&remote.cur!==(G&&G.id)){G=S.lib[remote.cur].game;resumed=true;}S.ts=remote.ts;}
+      else if(lt>remote.ts)need=true;
+      if(resumed){UNDO.length=0;U.sheets=[];U.pend=null;U.setup=null;U.sel=null;}
+    }
+    save();
+    if(need&&(G||Object.keys(S.lib).length||Object.keys(S.del).length))await cloudPush();
+    U.ghMsg=resumed&&G?'Resumed the game from your other device at '+clock()+'.':need?'Saved to your account at '+clock()+'.':'Up to date at '+clock()+'.';
+    if(resumed&&G)toast('Resumed the game from your other device');
   }catch(e){U.ghMsg='Sync problem: '+(e.message==='Failed to fetch'?'could not reach the save service.':e.message);if(manual)toast(U.ghMsg);}
   U.ghBusy=false;render();
 }
 function schedulePush(){
   clearTimeout(schedulePush.t);
-  schedulePush.t=setTimeout(()=>{if(!AUTH.user||!G||U.ghBusy)return;U.ghBusy=true;cloudPush().then(()=>{U.ghMsg='Saved to your account at '+clock()+'.';},e=>{U.ghMsg='Sync problem: '+e.message;}).then(()=>{U.ghBusy=false;});},2500);
+  schedulePush.t=setTimeout(()=>{if(!AUTH.user||U.ghBusy)return;U.ghBusy=true;cloudPush().then(()=>{U.ghMsg='Saved to your account at '+clock()+'.';},e=>{U.ghMsg='Sync problem: '+e.message;}).then(()=>{U.ghBusy=false;});},2500);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudCheck();});
 /* ---------- the phone's back gesture closes what is open ---------- */
@@ -1110,6 +1157,8 @@ addEventListener('popstate',()=>{
 guard();
 addEventListener('resize',()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render();});
 if(G&&!G.z){G=null;}
+if(!S.lib)S.lib={};if(!S.del)S.del={};
+if(G&&G.id&&S.lib[G.id])S.lib[G.id].game=G;
 if(!S.settings.gh)S.settings.gh=null;
 if(G&&G.bag.sealed&&G.bag.sealed.length){G.bag.sealed.forEach(t=>G.bag.in.push(t));G.bag.sealed=[];}
 if(G&&G.z.drawn&&G.z.drawn.length){while(G.z.drawn.length)place(G.z.drawn.pop(),'threat'+G.active,{from:'drawn',fl:false});}
