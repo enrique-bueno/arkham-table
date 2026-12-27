@@ -1039,7 +1039,7 @@ document.addEventListener('input',e=>{if(e.target.id==='locQ'){const s=U.sheets[
   if(e.target.id==='addQ'){const s=U.sheets[U.sheets.length-1];if(s)s.q=e.target.value;$('#addR').innerHTML=addResults(e.target.value);}});
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
 /* ---------- sign-in and cloud save (Firebase) ---------- */
-const FB={apiKey:"AIzaSyAknZJeyrt5dYzPB7E5ROnq1L_pn_zxjxM",authDomain:"arkham-table.firebaseapp.com",projectId:"arkham-table",appId:"1:926444316142:web:ef1fa11b1045dd630a5aff"};
+const FB={apiKey:"AIzaSyAknZJeyrt5dYzPB7E5ROnq1L_pn_zxjxM",projectId:"arkham-table",appId:"1:926444316142:web:ef1fa11b1045dd630a5aff"};
 const OWNER='enrique.bueno.matilla@gmail.com';
 const HOSTED=/^https?:$/.test(location.protocol);
 const GCLIENT='926444316142-pf4o3mm6br2d2pg2lqv4scqoput3qrgk.apps.googleusercontent.com';
@@ -1048,7 +1048,7 @@ const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
 const BACK=(()=>{const h=new URLSearchParams(location.hash.slice(1)),t=h.get('id_token'),e=h.get('error');if(t||e){try{history.replaceState(null,'',location.pathname);}catch(x){}}return {tok:t,err:e};})();
 const AUTH={user:null,ready:false};
 const GATE=()=>HOSTED&&!AUTH.user&&!S.settings.own;
-function loadScript(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('load'));document.head.appendChild(e);});}
+function loadScript(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('load'));setTimeout(()=>no(new Error('slow')),12000);document.head.appendChild(e);});}
 async function authInit(){
   if(!HOSTED)return;
   try{
@@ -1064,11 +1064,11 @@ async function authInit(){
       if(u){U.authMsg='';cloudCheck();}
       render();
     });
-  }catch(e){AUTH.ready=true;U.authMsg='Could not reach Google sign-in. Check your connection and reload.';render();}
+  }catch(e){AUTH.ready=true;U.authMsg=BACK.tok?'Could not finish signing in. Check your connection and press the button again.':'';render();}
 }
 function scrGate(){
   return '<div class="welcome"><h1>Arkham Table</h1><p>This table is private.</p>'
-    +(AUTH.ready?'<button class="btn pri" data-a="signIn">Sign in with Google</button>':'<p>Loading…</p>')
+    +(BACK.tok&&!U.authMsg?'<p>Signing in…</p>':'<button class="btn pri" data-a="signIn">Sign in with Google</button>')
     +(U.authMsg?'<p>'+esc(U.authMsg)+'</p>':'')+'</div>';
 }
 const docURL=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/saves/'+AUTH.user.uid;
@@ -1115,6 +1115,7 @@ if(G&&G.bag.sealed&&G.bag.sealed.length){G.bag.sealed.forEach(t=>G.bag.in.push(t
 if(G&&G.z.drawn&&G.z.drawn.length){while(G.z.drawn.length)place(G.z.drawn.pop(),'threat'+G.active,{from:'drawn',fl:false});}
 render();
 authInit();
+if(BACK.tok)setTimeout(()=>{if(!AUTH.user&&!U.authMsg){U.authMsg='Signing in is taking too long. Press the button to try again.';render();}},15000);
 </script>
 </body>
 </html>
