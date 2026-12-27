@@ -196,6 +196,44 @@ input,select,textarea{background:#120c07;border:1px solid var(--line);border-rad
 .welcome{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:24px;text-align:center}
 .welcome>*{flex:none}
 a.btn{text-decoration:none}
+/* ---------- PC layout ---------- */
+.desk{flex:1;min-height:0;display:flex;flex-direction:column}
+.desk .top h1{flex:0 1 auto;margin-right:8px;font-size:24px}
+.tbtn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:#120c07;font-size:14px;flex:none;display:flex;align-items:center;gap:6px}
+.tbtn:hover,.desk .btn:hover,.hrow button:hover{filter:brightness(1.25)}
+.tbtn.pri{background:var(--brass);border-color:var(--brass);color:#20160a;font-weight:700}
+.tbtn:disabled{opacity:.4}
+.dmid{flex:1;min-height:0;display:flex}
+.dmap{flex:1;min-width:0;display:flex;flex-direction:column}
+.dmap .panel{border-radius:0;flex-direction:row;align-items:center;border-top:1px solid var(--line);padding:6px 8px}
+.dmap .panel .r1{flex:1;min-width:0}.dmap .panel .row{flex:0 0 420px}.dmap .panel .btn{height:44px}
+.dside{flex:none;display:flex;gap:10px;padding:10px;overflow-y:auto;border-left:2px solid #2a1b11;background:#0002;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+.dcol{width:330px;display:flex;flex-direction:column;gap:8px}
+.dcol .draw{height:60px;font-size:26px}.dcol .drawn{min-height:96px}.dcol .btn{height:44px}.dcol .sec{padding:2px 0 0}
+.dinv{flex:none;display:flex;border-top:2px solid var(--brass);background:#0003}
+.ipan{flex:1;min-width:0;display:flex;flex-direction:column}
+.ipan+.ipan{border-left:2px solid var(--brass)}
+.ihd{display:flex;align-items:center;gap:5px;padding:5px 8px;background:linear-gradient(#3a2618,#2a1b11);flex-wrap:wrap}
+.ihd .nm{font:700 20px/1 var(--serif);color:#e3c27a;margin-right:6px;white-space:nowrap}
+.ihd .av{width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.ihd .atok{width:30px;height:30px}.ihd .plus{height:32px}
+.ihd .st{height:34px;min-width:60px;padding:0 8px;border-radius:8px;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:17px}
+.ihd .st svg{width:18px;height:18px}
+.ibody{display:flex;min-width:0}
+.ibody .ban{width:290px;margin:6px 0 6px 8px}
+.ibody .lane{flex:2 1 0;min-width:0;margin:0;padding:6px 0 2px 8px;position:relative}
+.ibody .lane.thr{flex:0 1 auto;max-width:45%;margin:6px 0 6px 8px;border:1px solid #e0766c88;border-radius:10px;min-width:110px}
+.ibody .lane .empty{height:100%;min-height:60px}
+.ihand{display:flex;gap:8px;padding:6px 8px;background:linear-gradient(#2a1b11,#1c120b);border-top:1px solid var(--line)}
+.ihand .hbt{flex:none;width:118px;display:flex;flex-direction:column;gap:5px;justify-content:center}
+.ihand .hbt button{flex:1;max-height:44px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:#120c07}
+.ihand .hbt button.pri{background:var(--brass);border-color:var(--brass);color:#20160a;font-weight:700}
+.ihand .hand{padding:0;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+#hov{position:fixed;z-index:45;pointer-events:none;display:none;border-radius:14px;overflow:hidden;background:#120c07;box-shadow:0 12px 40px #000e,0 0 0 2px var(--brass)}
+#hov img{display:block;width:100%}
+.tog{display:flex;align-items:center;justify-content:space-between!important}
+.tog i{font-style:normal;font-weight:700;min-width:44px;text-align:center;padding:4px 8px;border-radius:12px;background:#120c07;border:1px solid var(--line)}
+.tog.on i{background:#7ff0c0;color:#06241a;border-color:#7ff0c0}
 .welcome h1{margin:0;font:700 40px/1 var(--serif);color:#e3c27a}
 .welcome .btn{width:100%;max-width:300px}
 .help li{margin:8px 0}
@@ -225,6 +263,9 @@ function card(code){let c=CARDS[code];if(c&&c.u){const o=CARDS[c.u];c=o?Object.a
 const isLand=c=>c.t==='c'||c.t==='g'||c.t==='i';
 const WIDE=()=>innerWidth>=1000;
 const COLW=()=>WIDE()?420:innerWidth;
+const UIDEF={map:1,agenda:1,bag:1,refc:1,piles:1,ban:1,thr:1,play:1,hand:1,inv0:1,inv1:1,size:'m'};
+const UI=()=>Object.assign({},UIDEF,S.settings.ui||{});
+const UISZ=()=>({s:.82,m:1,l:1.25}[UI().size]||1)*Math.max(.7,Math.min(1.1,innerHeight/1080));
 const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
 
 /* ---------- state ---------- */
@@ -497,6 +538,7 @@ function navHTML(){
 function pendBtns(){
   let h='';
   if(G.ni>1)G.inv.forEach((x,k)=>{if(x)h+='<button class="av i'+k+(k===G.active?' on':'')+'" style="width:40px;height:40px" data-a="inv" data-i="'+k+'" aria-label="Show '+esc(x.name)+'">'+esc(ini(x.name))+'</button>';});
+  if(WIDE())h+='<button class="btn" style="height:40px;padding:0 18px;background:#7ff0c0;border-color:#7ff0c0;color:#06241a;font-weight:700'+(U.pend.target==null&&!U.pend.tz?';opacity:.45':'')+'" data-a="confirm">Confirm</button>';
   return h+'<button class="x" style="width:40px;height:40px" data-a="pendCancel" aria-label="Cancel">✕</button>';
 }
 function pendHTML(){
@@ -548,7 +590,10 @@ function scrMap(){
   let h='<div class="top"><h1>'+esc(G.scn.n)+'</h1><button class="chip act" style="border-radius:8px'+(U.edit?';background:var(--brass);color:#20160a':'')+'" data-a="edit" aria-pressed="'+U.edit+'">Edit</button>';
   const act=Z('act')[Z('act').length-1];
   if(act&&!U.edit)h+='<button class="chip act" data-a="pile" data-z="act">Act '+(card(act.c).g||'')+'</button>';
-  h+=doomChip()+'</div><div class="map" id="sx-map"><div id="mapin"></div></div>';
+  return h+doomChip()+'</div>'+mapBody();
+}
+function mapBody(){
+  let h='<div class="map" id="sx-map"><div id="mapin"></div></div>';
   let L=U.sel!=null?locById(U.sel):null;if(L&&L.hid&&!U.edit)L=null;
   const off=L?'':' disabled';
   if(U.edit){
@@ -566,9 +611,11 @@ function scrMap(){
 function drawMap(){
   const box=$('#sx-map'),inn=$('#mapin');if(!box||!inn)return;
   const locs=U.edit?Z('locs'):vis();if(!locs.length){inn.style.width='100%';inn.innerHTML='<div class="welcome" style="height:100%">No locations on the map. Tap Edit, then Add location.</div>';return;}
-  const H=box.clientHeight-10,GY=40,SX=162,X0=10,Y0=GY/2+4;
+  const wide=WIDE(),H=box.clientHeight-10,GY=wide?48:40,X0=10,Y0=GY/2+4;
   const maxR=Math.max(2,...locs.map(l=>l.my)),maxC=Math.max(...locs.map(l=>l.mx));
-  const th=Math.max(64,Math.min(190,(H-Y0*2-maxR*GY)/(maxR+1))),SY=th+GY;
+  const sel=U.edit&&U.sel!=null?locById(U.sel):null,cols=maxC+1+(sel?1:0);
+  const th=Math.max(64,Math.min(wide?270:190,(H-Y0*2-maxR*GY)/(maxR+1))),SY=th+GY;
+  const TW=wide?Math.round(Math.max(150,Math.min(th*1.45,340,(box.clientWidth-X0*2)/cols-34))):150,SX=TW+(wide?34:12);
   const P=l=>({x:X0+l.mx*SX,y:Y0+l.my*SY});
   const grid=locs.every(l=>l.mx%1===0&&l.my%1===0);
   let svg='',n=0;
@@ -578,49 +625,114 @@ function drawMap(){
     const pa=P(A),pb=P(B),o=((n%5)-2)*7,oy=((n%3)-1)*6;n++;
     let pts;
     const dc=B.mx-A.mx,dr=B.my-A.my;
-    if(!grid)pts=[[pa.x+75,pa.y+th/2],[pb.x+75,pb.y+th/2]];
-    else if(dr===0&&Math.abs(dc)===1)pts=[[(dc>0?pa.x+150:pa.x),pa.y+th/2+o],[(dc>0?pb.x:pb.x+150),pa.y+th/2+o]];
-    else if(dc===0&&Math.abs(dr)===1)pts=[[pa.x+75+o,(dr>0?pa.y+th:pa.y)],[pa.x+75+o,(dr>0?pb.y:pb.y+th)]];
+    if(!grid)pts=[[pa.x+TW/2,pa.y+th/2],[pb.x+TW/2,pb.y+th/2]];
+    else if(dr===0&&Math.abs(dc)===1)pts=[[(dc>0?pa.x+TW:pa.x),pa.y+th/2+o],[(dc>0?pb.x:pb.x+TW),pa.y+th/2+o]];
+    else if(dc===0&&Math.abs(dr)===1)pts=[[pa.x+TW/2+o,(dr>0?pa.y+th:pa.y)],[pa.x+TW/2+o,(dr>0?pb.y:pb.y+th)]];
     else{
       const dy=dr>0?1:dr<0?-1:(A.my>=maxR?-1:1),sb2=dr===0?dy:-dy;
       const ch=(l,p,s)=>s>0?p.y+th+GY/2+oy:p.y-GY/2+oy;
-      const hA=ch(A,pa,dy),hB=ch(B,pb,sb2),ax=pa.x+75+o,bx=pb.x+75-o;
+      const hA=ch(A,pa,dy),hB=ch(B,pb,sb2),ax=pa.x+TW/2+o,bx=pb.x+TW/2-o;
       const ea=dy>0?pa.y+th:pa.y,eb=sb2>0?pb.y+th:pb.y;
       if(Math.abs(hA-hB)<1)pts=[[ax,ea],[ax,hA],[bx,hA],[bx,eb]];
-      else{const vx=(dc>0?pb.x-6:dc<0?pb.x+156:pb.x+156)+o/2;pts=[[ax,ea],[ax,hA],[vx,hA],[vx,hB],[bx,hB],[bx,eb]];}
+      else{const vx=(dc>0?pb.x-6:pb.x+TW+6)+o/2;pts=[[ax,ea],[ax,hA],[vx,hA],[vx,hB],[bx,hB],[bx,eb]];}
     }
     svg+='<polyline points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" fill="none" stroke="#d9b25f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"'+(ab&&ba?'':' stroke-dasharray="2 9"')+'/>';
   }
-  const sel=U.edit&&U.sel!=null?locById(U.sel):null,W=X0*2+(maxC+1+(sel?1:0))*SX;
+  const W=X0*2+cols*SX-(SX-TW);
   let h='<svg width="'+W+'" height="'+(H+10)+'">'+svg+'</svg>';
   for(const l of locs){
     const p=P(l),f=face(l),cl=ctrs(l).find(x=>x.k==='c'),en=Z('atloc').filter(a=>a.loc===l.id&&card(a.c).t==='n').length+G.inv.reduce((s,v,i)=>s+(v&&v.loc===l.id?Z('threat'+i).filter(a=>card(a.c).t==='n').length:0),0);
-    h+='<button class="node'+(l.fl?' un':'')+(l.hid?' hid':'')+(U.pend&&U.pend.target===l.id?' tg':'')+(U.sel===l.id?' sel':'')+'" data-a="sel" data-id="'+l.id+'" aria-label="'+esc(f.name)+'" style="left:'+p.x+'px;top:'+p.y+'px;height:'+th+'px">'+imgTag(f.k,f.alt,crop('l',150,th))
+    h+='<button class="node'+(l.fl?' un':'')+(l.hid?' hid':'')+(U.pend&&U.pend.target===l.id?' tg':'')+(U.sel===l.id?' sel':'')+'" data-a="sel" data-id="'+l.id+'" aria-label="'+esc(f.name)+'" style="left:'+p.x+'px;top:'+p.y+'px;width:'+TW+'px;height:'+th+'px">'+imgTag(f.k,f.alt,crop('l',TW,th))
       +'<span class="tn"><span>'+esc(f.name)+'</span>'+(!l.fl&&card(l.c).sr!=null?'<span class="shr" aria-label="Shroud '+card(l.c).sr+'">'+card(l.c).sr+'</span>':'')+'</span><span class="bd">'+(cl?'<span class="bdg" style="background:#3d7d49">'+cl.v+'</span>':'')+(en?'<span class="bdg" style="background:#bb463c">'+en+'</span>':'')+(atts(l.id).length?'<span class="bdg" style="background:#efe6cf;color:#2a2118;border-radius:6px;display:flex;align-items:center;justify-content:center">'+LINK+'</span>':'')
       +'<span class="sp"></span>'+G.inv.map((v,i)=>v&&v.loc===l.id?'<span class="dot i'+i+'"></span>':'').join('')+'</span></button>';
   }
   if(sel&&grid)for(let c=0;c<=maxC+1;c++)for(let r=0;r<=maxR;r++){
     if(locs.some(l=>Math.abs(l.mx-c)<.9&&Math.abs(l.my-r)<.9))continue;
-    h+='<button class="ghost" data-a="cell" data-x="'+c+'" data-y="'+r+'" aria-label="Move here: column '+(c+1)+', row '+(r+1)+'" style="left:'+(X0+c*SX)+'px;top:'+(Y0+r*SY)+'px;height:'+th+'px">+</button>';}
-  inn.style.width=W+'px';inn.innerHTML=h;
+    h+='<button class="ghost" data-a="cell" data-x="'+c+'" data-y="'+r+'" aria-label="Move here: column '+(c+1)+', row '+(r+1)+'" style="left:'+(X0+c*SX)+'px;top:'+(Y0+r*SY)+'px;width:'+TW+'px;height:'+th+'px">+</button>';}
+  inn.style.width=W+'px';inn.style.margin=wide&&W<box.clientWidth?'0 auto':'';inn.innerHTML=h;
 }
 function pileBtn(z,label){return '<button class="btn" data-a="pile" data-z="'+z+'">'+label+' · '+Z(z).length+'</button>';}
 function refCard(inst){
   const f=face(inst);
   return '<div class="refc" role="button" tabindex="0" data-a="flip" data-id="'+inst.id+'" aria-label="'+esc(f.name)+', tap to turn over"><span class="nm">'+esc(f.name)+'</span><span class="ty" style="margin-top:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase">Scenario reference · tap to turn over</span>'+(f.back?'':imgTag(f.k,f.alt))+'</div>';
 }
+function scnAgenda(w){
+  const ag=Z('agenda'),ac=Z('act');
+  return '<div class="row">'+(ag.length?tile(ag[ag.length-1],{w,h:120,a:'pile" data-z="agenda'}):'<span></span>')+(ac.length?tile(ac[ac.length-1],{w,h:120,a:'pile" data-z="act'}):'<span></span>')+'</div>'
+    +'<div class="row" style="grid-auto-columns:auto;grid-template-columns:1fr auto;display:grid"><span class="step" style="background:#7a56a3;height:52px;border-radius:26px;justify-content:space-between"><button data-a="doom" data-d="-1" aria-label="Agenda doom minus" style="width:56px">−</button><b aria-label="Doom on the agenda '+G.doom+', total '+totalDoom()+'">'+doomTxt()+'<small style="font-size:11px;margin-left:6px;letter-spacing:.08em">DOOM</small></b><button data-a="doom" data-d="1" aria-label="Agenda doom plus" style="width:56px">+</button></span><button class="btn" style="padding:0 12px;border-color:#b08ad6;color:#e6d5fa" data-a="doomCard">Doom on a card</button></div>';
+}
+function scnBag(){
+  const b=G.bag,out=b.out;
+  return '<div class="drawn" aria-label="Tokens drawn">'+(out.length?out.map(t=>tokEl(t,out.length>3?'s3':out.length>1?'s2':'s2b')+(out.length===1&&CTN[t]?'<b style="font:700 26px var(--serif);color:#f0e3bd">'+CTN[t]+'</b>':'')).join(''):'<span style="color:#ffffff66;font:700 16px var(--serif);letter-spacing:.14em">CHAOS BAG</span>')+'</div>'
+    +'<button class="draw" style="height:72px" data-a="tokDraw">Draw <span aria-label="'+b.in.length+' tokens in the bag">'+b.in.length+'</span></button>'
+    +'<div class="row"><button class="btn" data-a="tokMore">+1 token</button><button class="btn" data-a="tokReturn"'+(out.length?'':' disabled')+'>Return</button><button class="btn" data-a="tokSeal"'+(out.length?'':' disabled')+'>Seal</button><button class="btn" data-a="bag">View bag</button></div>';
+}
+function scnRef(){return Z('ref').map(refCard).join('');}
+function scnPiles(){
+  return '<div class="sec" style="padding:4px 0 0">Encounter</div><div class="row">'+pileBtn('encd','Discard')+pileBtn('enc','Deck')+'</div>'
+    +'<div class="sec" style="padding:4px 0 0">Piles</div><div class="row">'+pileBtn('vict','Victory')+pileBtn('aside','Set aside')+'</div><div class="row">'+pileBtn('rmv','Removed')+'<button class="btn" data-a="ref">Reference</button></div>';
+}
 function scrScn(){
-  const ag=Z('agenda'),ac=Z('act'),w=Math.floor((COLW()-22)/2),b=G.bag,out=b.out;
-  let h='<div class="top"><h1>'+esc(G.scn.n)+'</h1></div><div class="scroll">';
-  h+='<div class="row">'+(ag.length?tile(ag[ag.length-1],{w,h:120,a:'pile" data-z="agenda'}):'<span></span>')+(ac.length?tile(ac[ac.length-1],{w,h:120,a:'pile" data-z="act'}):'<span></span>')+'</div>';
-  h+='<div class="row" style="grid-auto-columns:auto;grid-template-columns:1fr auto;display:grid"><span class="step" style="background:#7a56a3;height:52px;border-radius:26px;justify-content:space-between"><button data-a="doom" data-d="-1" aria-label="Agenda doom minus" style="width:56px">−</button><b aria-label="Doom on the agenda '+G.doom+', total '+totalDoom()+'">'+doomTxt()+'<small style="font-size:11px;margin-left:6px;letter-spacing:.08em">DOOM</small></b><button data-a="doom" data-d="1" aria-label="Agenda doom plus" style="width:56px">+</button></span><button class="btn" style="padding:0 12px;border-color:#b08ad6;color:#e6d5fa" data-a="doomCard">Doom on a card</button></div>';
-  h+='<div class="drawn" aria-label="Tokens drawn">'+(out.length?out.map(t=>tokEl(t,out.length>3?'s3':out.length>1?'s2':'s2b')+(out.length===1&&CTN[t]?'<b style="font:700 26px var(--serif);color:#f0e3bd">'+CTN[t]+'</b>':'')).join(''):'<span style="color:#ffffff66;font:700 16px var(--serif);letter-spacing:.14em">CHAOS BAG</span>')+'</div>';
-  h+='<button class="draw" style="height:72px" data-a="tokDraw">Draw <span aria-label="'+b.in.length+' tokens in the bag">'+b.in.length+'</span></button>';
-  h+='<div class="row"><button class="btn" data-a="tokMore">+1 token</button><button class="btn" data-a="tokReturn"'+(out.length?'':' disabled')+'>Return</button><button class="btn" data-a="tokSeal"'+(out.length?'':' disabled')+'>Seal</button><button class="btn" data-a="bag">View bag</button></div>';
-  Z('ref').forEach(r=>{h+=refCard(r);});
-  h+='<div class="sec" style="padding:4px 0 0">Encounter</div><div class="row">'+pileBtn('encd','Discard')+pileBtn('enc','Deck')+'</div>';
-  h+='<div class="sec" style="padding:4px 0 0">Piles</div><div class="row">'+pileBtn('vict','Victory')+pileBtn('aside','Set aside')+'</div><div class="row">'+pileBtn('rmv','Removed')+'<button class="btn" data-a="ref">Reference</button></div>';
+  return '<div class="top"><h1>'+esc(G.scn.n)+'</h1></div><div class="scroll">'+scnAgenda(Math.floor((COLW()-22)/2))+scnBag()+scnRef()+scnPiles()+'</div>';
+}
+/* ---------- PC layout: map in the middle, scenario at the side, investigators along the bottom ---------- */
+function deskInv(k){
+  const v=G.inv[k],ui=UI(),z=UISZ(),tw=Math.round(140*z),thh=Math.round(118*z);
+  let h='<section class="ipan" data-inv="'+k+'" aria-label="'+esc(v.name)+'"><div class="ihd"><span class="av i'+k+' on">'+esc(ini(v.name))+'</span><span class="nm">'+esc(v.name)+'</span>';
+  for(let a=0;a<v.actMax;a++)h+='<button class="atok'+(a<v.act?'':' used')+'" data-a="act" data-k="'+a+'" aria-label="Action '+(a+1)+(a<v.act?' available':' used')+'"></button>';
+  h+='<button class="plus" data-a="actAdd" title="Add an extra action" aria-label="Add an extra action">+</button><button class="plus" data-a="actReset" title="New turn: three actions and ready your cards" aria-label="New turn: three actions and ready your cards">↺</button>'
+    +'<button class="plus" style="width:auto;padding:0 10px;font-size:13px'+(U.arr?';background:var(--brass);color:#20160a':'')+'" data-a="arr" aria-pressed="'+U.arr+'">Reorder</button><span class="sp"></span>';
+  for(const st of ['hl','sn','res','clu'])h+='<button class="st" data-a="stat" data-s="'+st+'" style="background:'+STAT[st][1]+'" title="'+STAT[st][0]+'" aria-label="'+STAT[st][0]+'">'+ICON[st]+v[st]+(st==='hl'?'/'+v.hp:st==='sn'?'/'+v.sp:'')+'</button>';
+  h+='</div>';
+  const L=v.loc!=null?locById(v.loc):null;
+  if(ui.ban||ui.thr||ui.play){
+    h+='<div class="ibody">';
+    if(ui.ban){
+      if(L){
+        const f=face(L),c=card(L.c),cl=ctrs(L).find(x=>x.k==='c');
+        h+='<div class="ban'+(U.pend&&U.pend.target===L.id?' tg':'')+'" style="height:'+Math.max(thh+14,126)+'px" role="button" tabindex="0" data-a="loc" data-id="'+L.id+'" aria-label="'+esc(f.name)+'">'+imgTag(f.k,f.alt,crop('l',290,Math.max(thh+14,126)))
+          +'<div class="hd"><b>'+esc(f.name)+'</b>'+(!L.fl&&c.sr!=null?'<span class="shr" aria-label="Shroud '+c.sr+'">'+c.sr+'</span>':'')+'</div><div class="mid">';
+        atts(L.id).forEach(a=>{h+='<button class="attc" style="height:36px" data-a="card" data-id="'+a.id+'">'+LINK+'<span style="overflow:hidden;text-overflow:ellipsis">'+esc(card(a.c).n)+'</span></button>';});
+        h+='<span class="sp"></span>'+(L.fl?'<button class="btn pri" style="height:38px;padding:0 16px" data-a="flip" data-id="'+L.id+'">Reveal</button>':cl?stepHTML(L.id,cl):'')+'</div><div class="mv">';
+        neighbours(L).forEach(n=>{h+='<button style="height:36px;min-width:0" data-a="moveInv" data-id="'+n.id+'" data-i="'+k+'">'+esc(face(n).name)+'</button>';});
+        h+='</div></div>';
+      }else h+='<div class="ban" style="height:'+Math.max(thh+14,126)+'px"><div class="hd"><b>No location yet</b></div><div class="mid" style="color:var(--mut)">Click a location on the map, then its marker button.</div></div>';
+    }
+    if(ui.thr){const thr=Z('threat'+k),free=L?Z('atloc').filter(a=>a.loc===L.id):[];
+      h+='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+k+'"><div class="sx" id="sx-thr'+k+'">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr,w:tw,h:thh})).join('')+free.map(c=>tile(c,{cls:'thr free',w:tw,h:thh})).join('')+'<button class="enct" style="height:'+thh+'px;width:'+Math.round(92*Math.max(.8,z))+'px" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button></div></div>';}
+    if(ui.play){const pl=Z('play'+k);
+      h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+k+'"><div class="sx" id="sx-play'+k+'" style="min-height:'+(thh+4)+'px">'+(pl.length?pl.map(c=>tile(c,{arr:U.arr,w:tw,h:thh})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';}
+    h+='</div>';
+  }
+  if(ui.hand)h+='<div class="ihand" style="height:'+Math.round(168*z)+'px"><div class="hbt"><button class="pri" data-a="draw">Draw · '+Z('deck'+k).length+'</button><button data-a="pile" data-z="disc'+k+'">Discard · '+Z('disc'+k).length+'</button><button data-a="pile" data-z="deck'+k+'">Deck</button></div><div class="hand" id="sx-hand'+k+'" data-a="zone" data-z="hand'+k+'">'
+    +Z('hand'+k).map(c=>{const f=face(c);return '<button class="hc" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
+  return h+'</section>';
+}
+function scrDesk(){
+  const ui=UI(),act=Z('act')[Z('act').length-1];
+  let h='<div class="desk"><div class="top"><h1>'+esc(G.scn.n)+'</h1>';
+  if(ui.map)h+='<button class="tbtn'+(U.edit?' pri':'')+'" data-a="edit" aria-pressed="'+U.edit+'">Edit map</button>';
+  if(act)h+='<button class="chip act" style="height:38px" data-a="pile" data-z="act">Act '+(card(act.c).g||'')+'</button>';
+  h+=doomChip().replace('class="chip"','class="chip" style="height:38px"')+'<span class="sp"></span>'
+    +'<button class="tbtn" data-a="undo"'+(UNDO.length?'':' disabled')+'>Undo</button><button class="tbtn" data-a="games">Games</button><button class="tbtn" data-a="ref">Reference</button><button class="tbtn" data-a="layout">Layout</button><button class="tbtn" data-a="tab" data-t="more">More</button></div>';
+  const A=(ui.agenda?scnAgenda(161):'')+(ui.bag?scnBag():''),B=(ui.refc?scnRef():'')+(ui.piles?scnPiles():'');
+  let side='';
+  if(A||B){side='<aside class="dside"'+(ui.map?'':' style="flex:1;border:0;justify-content:center"')+'>'+((A&&B&&(innerWidth>=1800||!ui.map))?'<div class="dcol">'+A+'</div><div class="dcol">'+B+'</div>':'<div class="dcol">'+A+B+'</div>')+'</aside>';}
+  h+='<div class="dmid">'+(ui.map?'<div class="dmap">'+mapBody()+'</div>':'')+side+'</div>';
+  const inv=G.inv.map((v,k)=>v&&ui['inv'+k]?deskInv(k):'').join('');
+  if(inv)h+='<div class="dinv">'+inv+'</div>';
   return h+'</div>';
+}
+function shLayout(){
+  const ui=UI(),t=(k,l)=>'<button class="btn tog'+(ui[k]?' on':'')+'" data-a="uiTog" data-k="'+k+'" aria-pressed="'+!!ui[k]+'">'+l+'<i>'+(ui[k]?'On':'Off')+'</i></button>';
+  let h='<div class="sheet"><h2>Layout<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">'
+    +'<div class="sec" style="padding:0">Table</div>'+t('map','Map of locations')+t('agenda','Agenda, act and doom')+t('bag','Chaos bag')+t('refc','Scenario reference card')+t('piles','Encounter deck and other piles')
+    +'<div class="sec" style="padding:8px 0 0">Investigators</div>';
+  if(G)G.inv.forEach((v,k)=>{if(v)h+=t('inv'+k,esc(v.name));});
+  h+=t('ban','Location banner')+t('thr','Threat area')+t('play','Play area')+t('hand','Hand')
+    +'<div class="sec" style="padding:8px 0 0">Card size in the investigator panels</div><div class="row">'+[['s','Small'],['m','Medium'],['l','Large']].map(x=>'<button class="btn'+(ui.size===x[0]?' pri':'')+'" data-a="uiSize" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
+    +'<button class="btn" data-a="uiReset">Show everything</button><p class="msg" style="margin:0">These choices apply to this computer only. Hover over any card to see it full size.</p></div></div></div>';
+  return h;
 }
 function scrMore(){
   const b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
@@ -712,10 +824,12 @@ function setDeck(i,fn,src){
 /* ---------- sheets ---------- */
 /* overlap the hand so up to six cards show at once; a seventh and beyond scroll */
 function fitHand(){
-  const h=$('#sx-hand');if(!h)return;const c=[...h.querySelectorAll('.hc')],n=c.length;if(n<2)return;
-  const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),cw=c[0].offsetWidth;if(!cw||W<=cw)return;
-  const k=Math.min(n,6),step=Math.min(cw*0.87,(W-cw)/(k-1));
-  c.forEach((e,i)=>{e.style.marginLeft=i?(step-cw)+'px':'0';});
+  document.querySelectorAll('.hand').forEach(h=>{
+    const c=[...h.querySelectorAll('.hc')],n=c.length;if(n<2)return;
+    const cs=getComputedStyle(h),W=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),cw=c[0].offsetWidth;if(!cw||W<=cw)return;
+    const wide=WIDE(),gap=wide?cw+8:cw*0.87,k=wide?n:Math.min(n,6),step=Math.min(gap,Math.max((W-cw)/(k-1),wide?cw*0.3:0));
+    c.forEach((e,i)=>{e.style.marginLeft=i?(step-cw)+'px':'0';});
+  });
 }
 function open(s){U.sheets.push(s);render();}
 function closeSheet(){U.sheets.pop();render();}
@@ -899,13 +1013,15 @@ function shHelp(){
    +'<li><b>Scenario</b> holds the chaos bag, the scenario reference card, the agenda and act, doom and the piles. Doom reads as agenda(total), so 3(6) is three on the agenda and six altogether.</li>'
    +'<li><b>Back</b>: your phone’s back gesture closes whatever is open; at the main screen, swipe back twice to leave.</li>'
    +'<li><b>Sync</b>: sign in with Google once on each device. The game then saves to your account a few seconds after each change, and the newest game loads when you open or return to the app.</li>'
+   +'<li><b>On a computer</b>: the map sits in the middle, the scenario at the side and your investigators along the bottom. Use Layout in the top bar to choose which parts show. Hover over a card to see it full size.</li>'
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
 }
-const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames};
+const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames,layout:shLayout};
 
 /* ---------- render ---------- */
 function render(){
+  hideHov();
   const keep={};document.querySelectorAll('[id^="sx-"]').forEach(e=>keep[e.id]=e.scrollLeft);
   document.querySelectorAll('[id^="sy-"],.scroll,.list').forEach((e,i)=>keep['y'+i+(e.id||e.className)]=e.scrollTop);
   const main=$('#main'),nav=$('#nav');$('#pend').innerHTML=U.setup?'':pendHTML();
@@ -913,7 +1029,7 @@ function render(){
   if(GATE()){main.innerHTML=one(scrGate());nav.innerHTML='';$('#sheets').innerHTML='';$('#pend').innerHTML='';return;}
   if(U.setup){main.innerHTML=one(scrSetup());nav.innerHTML='';}
   else if(!G){main.innerHTML=one(scrWelcome());nav.innerHTML='';}
-  else if(WIDE()){main.innerHTML='<div class="wide"><section class="col">'+scrMap()+'</section><section class="col">'+scrYou()+'</section><section class="col" style="border:0">'+scrScn()+'</section></div>';nav.innerHTML=navHTML();drawMap();}
+  else if(WIDE()){main.innerHTML=scrDesk();nav.innerHTML='';drawMap();}
   else{main.innerHTML=({you:scrYou,map:scrMap,scn:scrScn,more:scrMore})[U.tab]();nav.innerHTML=navHTML();if(U.tab==='map')drawMap();}
   const top=U.sheets[U.sheets.length-1];
   let sh=top&&(G||['help','ref','games'].includes(top.t))?SHEET[top.t](top):'';
@@ -1043,6 +1159,10 @@ const ACT={
   },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   games(){open({t:'games'});},
+  layout(){open({t:'layout'});},
+  uiTog(d){const u=UI();u[d.k]=u[d.k]?0:1;S.settings.ui=u;save();render();},
+  uiSize(d){const u=UI();u.size=d.k;S.settings.ui=u;save();render();},
+  uiReset(){S.settings.ui=Object.assign({},UIDEF);save();render();},
   openGame(d){const e=S.lib[d.id];if(!e)return;if(G&&G.id===e.id){U.sheets=[];return render();}
     save();G=e.game;S.ts=Date.now();UNDO.length=0;U.sheets=[];U.sel=null;U.pend=null;U.setup=null;U.tab='you';save();render();schedulePush();toast('Continuing '+e.name);},
   delGame(d){const e=S.lib[d.id];if(!e||!confirm('Delete "'+e.name+'" from every device? This cannot be undone.'))return;
@@ -1071,6 +1191,7 @@ const CH={
 };
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+  const pv=el.closest('[data-inv]');if(pv&&G)G.active=+pv.dataset.inv;
   if(U.pend){
     const a=el.dataset.a,p=U.pend;
     if(p.kind==='move'){
@@ -1088,6 +1209,21 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&CH[t.dataset.ch];if(f)f(t);});
 document.addEventListener('input',e=>{if(e.target.id==='locQ'){const s=U.sheets[U.sheets.length-1];if(s)s.q=e.target.value;$('#locR').innerHTML=locResults(e.target.value.trim().toLowerCase());}
   if(e.target.id==='addQ'){const s=U.sheets[U.sheets.length-1];if(s)s.q=e.target.value;$('#addR').innerHTML=addResults(e.target.value);}});
+const HOV=document.createElement('div');HOV.id='hov';document.body.appendChild(HOV);let hovId=null;
+function hideHov(){if(hovId!==null){hovId=null;HOV.style.display='none';}}
+document.addEventListener('mouseover',e=>{
+  if(!G||!WIDE()||U.sheets.length||!matchMedia('(hover:hover)').matches)return hideHov();
+  const el=e.target.closest&&e.target.closest('.tile,.hc,.node,.ban,.refc');
+  if(!el||!el.dataset.id)return hideHov();
+  const id=+el.dataset.id;if(id===hovId)return;
+  const f0=find(id);if(!f0)return hideHov();
+  const f=face(f0.inst);if(f.back||S.settings.img==='off'||IMG[f.k]===false)return hideHov();
+  const land=f.t==='c'||f.t==='g'||f.t==='i',w=land?500:360,hh=land?w*300/419:w*419/300,r=el.getBoundingClientRect();
+  let x=r.right+14;if(x+w>innerWidth-8)x=r.left-14-w;if(x<8)x=Math.max(8,Math.min(innerWidth-w-8,r.left));
+  let y=r.top+r.height/2-hh/2;if(r.left<x+w&&r.right>x)y=r.top-hh-14;y=Math.max(8,Math.min(innerHeight-hh-8,y));
+  hovId=id;HOV.style.cssText='display:block;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+hh+'px';HOV.innerHTML=imgTag(f.k,f.alt);
+});
+document.addEventListener('mouseleave',hideHov);
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
 /* ---------- sign-in and cloud save (Firebase) ---------- */
 const FB={apiKey:"AIzaSyAknZJeyrt5dYzPB7E5ROnq1L_pn_zxjxM",projectId:"arkham-table",appId:"1:926444316142:web:ef1fa11b1045dd630a5aff"};
