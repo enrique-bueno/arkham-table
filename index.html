@@ -640,8 +640,8 @@ function shGames(){
   let h='<div class="sheet"><h2>Games<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">';
   if(!a.length)h+='<p class="msg" style="margin:0">No games yet. Each game you set up is kept here until you delete it.</p>';
   a.forEach(e=>{const on=G&&G.id===e.id;
-    h+='<div class="row" style="align-items:stretch"><button class="btn'+(on?' pri':'')+'" style="flex:1;min-width:0;height:auto;padding:9px 14px;flex-direction:column;align-items:flex-start;text-align:left" data-a="openGame" data-id="'+esc(e.id)+'"><b style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.name)+'</b><span style="font-size:13px;opacity:.8">'+(on?'Playing now · ':'')+when(e.ts)+'</span></button>'
-      +'<button class="btn" style="flex:none;width:54px;height:auto" data-a="delGame" data-id="'+esc(e.id)+'" aria-label="Delete '+esc(e.name)+'">✕</button></div>';});
+    h+='<div style="display:flex;gap:8px;align-items:stretch;width:100%"><button class="btn'+(on?' pri':'')+'" style="flex:1 1 auto;min-width:0;height:auto;padding:9px 14px;flex-direction:column;align-items:flex-start;text-align:left" data-a="openGame" data-id="'+esc(e.id)+'"><b style="white-space:normal;line-height:1.25">'+esc(e.name)+'</b><span style="font-size:13px;opacity:.8">'+(on?'Playing now · ':'')+when(e.ts)+'</span></button>'
+      +'<button class="btn" style="flex:0 0 54px;width:54px;height:auto;padding:0;justify-content:center" data-a="delGame" data-id="'+esc(e.id)+'" aria-label="Delete '+esc(e.name)+'">✕</button></div>';});
   return h+'<button class="btn pri" data-a="setup">New game</button></div></div></div>';
 }
 function shMore(){return '<div class="sheet">'+scrMore().replace('<div class="top"><h1>Arkham Table Pocket</h1></div>','<h2>Arkham Table Pocket<button class="x" data-a="close" aria-label="Close">✕</button></h2>')+'</div>';}
