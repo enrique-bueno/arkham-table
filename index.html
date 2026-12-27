@@ -995,7 +995,7 @@ const ACT={
     U.sheets=[];toast('Added '+c.n);open({t:'card',id});},
   signIn(){
     const n=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');
-    location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+GCLIENT+'&redirect_uri='+encodeURIComponent(REDIR)+'&response_type=id_token&scope='+encodeURIComponent('openid email')+'&nonce='+n+'&login_hint='+encodeURIComponent(OWNER);
+    location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+GCLIENT+'&redirect_uri='+encodeURIComponent(REDIR)+'&response_type=id_token&scope='+encodeURIComponent('openid email')+'&nonce='+n+'&prompt=select_account';
   },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   cloudSync(){U.ghMsg='Syncing…';render();cloudCheck(true);},
@@ -1040,7 +1040,7 @@ document.addEventListener('input',e=>{if(e.target.id==='locQ'){const s=U.sheets[
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
 /* ---------- sign-in and cloud save (Firebase) ---------- */
 const FB={apiKey:"AIzaSyAknZJeyrt5dYzPB7E5ROnq1L_pn_zxjxM",projectId:"arkham-table",appId:"1:926444316142:web:ef1fa11b1045dd630a5aff"};
-const OWNER='enrique.bueno.matilla@gmail.com';
+const OWNERS=['enrique.bueno.matilla@gmail.com','hatakasy@gmail.com'];
 const HOSTED=/^https?:$/.test(location.protocol);
 const GCLIENT='926444316142-pf4o3mm6br2d2pg2lqv4scqoput3qrgk.apps.googleusercontent.com';
 const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -1059,7 +1059,7 @@ async function authInit(){
     else if(BACK.err)U.authMsg='Sign-in was cancelled.';
     firebase.auth().onAuthStateChanged(u=>{
       AUTH.ready=true;
-      if(u&&u.email!==OWNER){U.authMsg='This table is private. '+u.email+' is not its owner.';AUTH.user=null;S.settings.own=false;save();firebase.auth().signOut();return render();}
+      if(u&&!OWNERS.includes(u.email)){U.authMsg='This table is private. '+u.email+' is not its owner.';AUTH.user=null;S.settings.own=false;save();firebase.auth().signOut();return render();}
       AUTH.user=u||null;S.settings.own=!!u;save();
       if(u){U.authMsg='';cloudCheck();}
       render();
@@ -1071,7 +1071,7 @@ function scrGate(){
     +(BACK.tok&&!U.authMsg?'<p>Signing in…</p>':'<button class="btn pri" data-a="signIn">Sign in with Google</button>')
     +(U.authMsg?'<p>'+esc(U.authMsg)+'</p>':'')+'</div>';
 }
-const docURL=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/saves/'+AUTH.user.uid;
+const docURL=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/saves/main';
 async function cloudReq(method,body){
   const t=await AUTH.user.getIdToken();
   const r=await fetch(docURL(),{method,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body,cache:'no-store'});
