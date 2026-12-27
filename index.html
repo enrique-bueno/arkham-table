@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Arkham Table Pocket</title>
+<title>Arkham Table</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#2a1b11">
 <link rel="manifest" href="manifest.webmanifest">
@@ -993,7 +993,10 @@ const ACT={
   addPick(d){const code=d.code,c=card(code);let id;
     mut(()=>{const enc=!!c.e&&'ntlmcgryk'.indexOf(c.t)>=0;const inst={id:G.uid++,c:code,o:enc?(c.t==='n'||c.t==='t'?'enc':'set'):'p'+G.active};if('lm'.indexOf(c.t)>=0)place(inst,'locs',{});else if(enc)place(inst,'threat'+G.active,{fl:false});else Z('hand'+G.active).push(inst);id=inst.id;});
     U.sheets=[];toast('Added '+c.n);open({t:'card',id});},
-  signIn(){U.authMsg='';firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{U.authMsg=e&&e.code==='auth/popup-blocked'?'The sign-in window was blocked. Allow pop-ups for this page and try again.':e&&e.code==='auth/unauthorized-domain'?'This address is not allowed to sign in yet.':'Sign-in did not finish. Try again.';render();});},
+  signIn(){
+    const n=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');
+    location.href='https://accounts.google.com/o/oauth2/v2/auth?client_id='+GCLIENT+'&redirect_uri='+encodeURIComponent(REDIR)+'&response_type=id_token&scope='+encodeURIComponent('openid email')+'&nonce='+n+'&login_hint='+encodeURIComponent(OWNER);
+  },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   cloudSync(){U.ghMsg='Syncing…';render();cloudCheck(true);},
   saveFile(){save();const o=JSON.parse(JSON.stringify(S));o.settings.gh=null;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='arkham-table-pocket-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
@@ -1039,6 +1042,10 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea
 const FB={apiKey:"AIzaSyAknZJeyrt5dYzPB7E5ROnq1L_pn_zxjxM",authDomain:"arkham-table.firebaseapp.com",projectId:"arkham-table",appId:"1:926444316142:web:ef1fa11b1045dd630a5aff"};
 const OWNER='enrique.bueno.matilla@gmail.com';
 const HOSTED=/^https?:$/.test(location.protocol);
+const GCLIENT='926444316142-pf4o3mm6br2d2pg2lqv4scqoput3qrgk.apps.googleusercontent.com';
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
+/* returning from Google's sign-in page: the token arrives after the # and is removed from the address at once */
+const BACK=(()=>{const h=new URLSearchParams(location.hash.slice(1)),t=h.get('id_token'),e=h.get('error');if(t||e){try{history.replaceState(null,'',location.pathname);}catch(x){}}return {tok:t,err:e};})();
 const AUTH={user:null,ready:false};
 const GATE=()=>HOSTED&&!AUTH.user&&!S.settings.own;
 function loadScript(u){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('load'));document.head.appendChild(e);});}
@@ -1048,6 +1055,8 @@ async function authInit(){
     await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
     await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
     firebase.initializeApp(FB);
+    if(BACK.tok)firebase.auth().signInWithCredential(firebase.auth.GoogleAuthProvider.credential(BACK.tok)).catch(()=>{U.authMsg='Sign-in did not finish. Try again.';render();});
+    else if(BACK.err)U.authMsg='Sign-in was cancelled.';
     firebase.auth().onAuthStateChanged(u=>{
       AUTH.ready=true;
       if(u&&u.email!==OWNER){U.authMsg='This table is private. '+u.email+' is not its owner.';AUTH.user=null;S.settings.own=false;save();firebase.auth().signOut();return render();}
