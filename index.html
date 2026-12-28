@@ -205,14 +205,28 @@ a.btn{text-decoration:none}
 .tbtn:disabled{opacity:.4}
 .dmid{flex:1;min-height:0;display:flex}
 .dleft{flex:1;min-width:0;display:flex;flex-direction:column}
-.dmap{flex:1;min-height:0;display:flex;flex-direction:column}
+.dmap{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 .dmap .panel{border-radius:0;flex-direction:row;align-items:center;border-top:1px solid var(--line);padding:6px 8px}
 .dmap .panel .r1{flex:1;min-width:0}.dmap .panel .row{flex:0 0 420px}.dmap .panel .btn{height:44px}
 .dside{flex:none;width:380px;padding:8px;overflow-y:auto;border-left:2px solid var(--brass);background:#0002;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
 .dcol{display:flex;flex-direction:column;gap:8px}
-.dk .sheet{left:auto;right:0;top:52px;bottom:0;width:380px;margin-left:0;height:auto;box-shadow:-8px 0 20px #0009;border-left:2px solid var(--brass);z-index:14}
+.dk .sheet{left:auto;right:0;top:52px;bottom:var(--invh,0px);width:380px;margin-left:0;height:auto;box-shadow:-8px 0 20px #0009;border-left:2px solid var(--brass);z-index:14}
 .dk .sheet.low{background:linear-gradient(#2a1b11,#1c120b)}
 .ilanes{flex:1;min-width:0;display:flex}
+.dinv.stack{flex-direction:column}
+.dinv{flex:0 1 auto;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
+.dmid{min-height:190px}
+.dinv.stack .ipan{flex:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.dinv.stack .ihd{grid-column:1/-1}
+.dinv.stack .ihand{height:auto!important;min-height:110px;border-top:0;border-left:1px solid var(--line)}
+.dinv.stack .ipan>.ihand:nth-child(2){grid-column:1/-1}
+.dinv.stack .ipan+.ipan{border-left:0;border-top:2px solid var(--brass)}
+.ilanes.r2>.lane{flex:1;display:flex;flex-direction:column;gap:6px;padding:6px 8px 6px 8px}
+.ilanes.r2 .pr1{overflow:hidden;padding:0}
+.prow2{display:flex;gap:8px;min-width:0}
+.prow2 .pr2{flex:1 1 0;min-width:50%}
+.ibody .prow2 .lane.thr{flex:0 1 auto;max-width:50%;margin:0;padding:5px 0 1px 6px}
+.ilanes.r2+.x,.ibody.r2 .ban{align-self:flex-start}
 .dcol .draw{height:60px;font-size:26px}.dcol .drawn{min-height:96px}.dcol .btn{height:44px}.dcol .sec{padding:2px 0 0}
 .dinv{flex:none;display:flex;border-top:2px solid var(--brass);background:#0003}
 .ipan{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -267,8 +281,8 @@ function card(code){let c=CARDS[code];if(c&&c.u){const o=CARDS[c.u];c=o?Object.a
 const isLand=c=>c.t==='c'||c.t==='g'||c.t==='i';
 const WIDE=()=>innerWidth>=1000;
 const COLW=()=>WIDE()?420:innerWidth;
-const UIDEF={map:1,agenda:1,bag:1,refc:1,piles:1,ban:1,thr:1,play:1,hand:1,inv0:1,inv1:1,size:'m',invs:''};
-const INVS=()=>UI().invs||(innerWidth-380>=1500?'both':'one');
+const UIDEF={map:1,agenda:1,bag:1,refc:1,piles:1,ban:1,thr:1,play:1,hand:1,inv0:1,inv1:1,size:'m',invs:'',rows:0};
+const INVS=()=>UI().invs||(innerWidth>=1500?'both':'one');
 const UI=()=>Object.assign({},UIDEF,S.settings.ui||{});
 const UISZ=()=>({s:.82,m:1,l:1.25}[UI().size]||1)*Math.max(.7,Math.min(1.1,innerHeight/1080));
 const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -689,12 +703,12 @@ function deskInv(k){
   h+='<span class="nm">'+esc(v.name)+'</span>';
   for(let a=0;a<v.actMax;a++)h+='<button class="atok'+(a<v.act?'':' used')+'" data-a="act" data-k="'+a+'" aria-label="Action '+(a+1)+(a<v.act?' available':' used')+'"></button>';
   h+='<button class="plus" data-a="actAdd" title="Add an extra action" aria-label="Add an extra action">+</button><button class="plus" data-a="actReset" title="New turn: three actions and ready your cards" aria-label="New turn: three actions and ready your cards">↺</button>'
-    +'<button class="plus" style="width:auto;padding:0 10px;font-size:13px'+(U.arr?';background:var(--brass);color:#20160a':'')+'" data-a="arr" aria-pressed="'+U.arr+'">Reorder</button><span class="sp"></span>';
+    +'<button class="plus" style="width:auto;padding:0 10px;font-size:13px'+(U.arr?';background:var(--brass);color:#20160a':'')+'" data-a="arr" aria-pressed="'+U.arr+'">Reorder</button><button class="plus" style="width:auto;padding:0 10px;font-size:13px'+(ui.rows?';background:var(--brass);color:#20160a':'')+'" data-a="uiTog" data-k="rows" aria-pressed="'+!!ui.rows+'" title="Give the play area two rows, with the threat area at the bottom right">Two rows</button><span class="sp"></span>';
   for(const st of ['hl','sn','res','clu'])h+='<button class="st" data-a="stat" data-s="'+st+'" style="background:'+STAT[st][1]+'" title="'+STAT[st][0]+'" aria-label="'+STAT[st][0]+'">'+ICON[st]+v[st]+(st==='hl'?'/'+v.hp:st==='sn'?'/'+v.sp:'')+'</button>';
   h+='</div>';
   const L=v.loc!=null?locById(v.loc):null;
   if(ui.ban||ui.thr||ui.play){
-    h+='<div class="ibody">';
+    h+='<div class="ibody'+(ui.rows&&ui.play?' r2':'')+'">';
     if(ui.ban){
       if(L){
         const f=face(L),c=card(L.c),cl=ctrs(L).find(x=>x.k==='c');
@@ -706,12 +720,17 @@ function deskInv(k){
         h+='</div></div>';
       }else h+='<div class="ban" style="height:'+Math.max(thh+14,126)+'px"><div class="hd"><b>No location yet</b></div><div class="mid" style="color:var(--mut)">Click a location on the map, then its marker button.</div></div>';
     }
-    h+='<div class="ilanes">';
-    if(ui.play){const pl=Z('play'+k);
-      h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+k+'"><div class="sx" id="sx-play'+k+'" style="min-height:'+(thh+4)+'px">'+(pl.length?pl.map(c=>tile(c,{arr:U.arr,w:tw,h:thh})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';}
-    if(ui.thr){const thr=Z('threat'+k),free=L?Z('atloc').filter(a=>a.loc===L.id):[];
-      h+='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+k+'"><div class="sx" id="sx-thr'+k+'">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr,w:tw,h:thh})).join('')+free.map(c=>tile(c,{cls:'thr free',w:tw,h:thh})).join('')+'<button class="enct" style="height:'+thh+'px;width:'+Math.round(92*Math.max(.8,z))+'px" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button></div></div>';}
-    h+='</div>';
+    const thr=Z('threat'+k),free=L?Z('atloc').filter(c=>c.loc===L.id):[],pl=Z('play'+k);
+    const thrH='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+k+'"><div class="sx" id="sx-thr'+k+'">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr,w:tw,h:thh})).join('')+free.map(c=>tile(c,{cls:'thr free',w:tw,h:thh})).join('')+'<button class="enct" style="height:'+thh+'px;width:'+Math.round(92*Math.max(.8,z))+'px" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button></div></div>';
+    const plT=pl.map(c=>tile(c,{arr:U.arr,w:tw,h:thh})).join('');
+    if(ui.rows&&ui.play){
+      h+='<div class="ilanes r2"><div class="lane" aria-label="Play area" data-a="zone" data-z="play'+k+'"><div class="sx pr1" style="height:'+thh+'px">'+(plT||'<span class="empty">PLAY AREA</span>')+'</div><div class="prow2"><div class="sx pr2" id="sx-play'+k+'" style="min-height:'+(thh+4)+'px"></div>'+(ui.thr?thrH:'')+'</div></div></div>';
+    }else{
+      h+='<div class="ilanes">';
+      if(ui.play)h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+k+'"><div class="sx" id="sx-play'+k+'" style="min-height:'+(thh+4)+'px">'+(plT||'<span class="empty">PLAY AREA</span>')+'</div></div>';
+      if(ui.thr)h+=thrH;
+      h+='</div>';
+    }
     h+='</div>';
   }
   if(ui.hand)h+='<div class="ihand" style="height:'+Math.round(168*z)+'px"><div class="hbt"><button class="pri" data-a="draw">Draw · '+Z('deck'+k).length+'</button><button data-a="pile" data-z="disc'+k+'">Discard · '+Z('disc'+k).length+'</button><button data-a="pile" data-z="deck'+k+'">Deck</button></div><div class="hand" id="sx-hand'+k+'" data-a="zone" data-z="hand'+k+'">'
@@ -729,8 +748,8 @@ function scrDesk(){
   let inv='';
   if(INVS()==='one'){if(!G.inv[G.active])G.active=G.inv.findIndex(Boolean);inv=deskInv(G.active);}
   else inv=G.inv.map((v,k)=>v&&ui['inv'+k]?deskInv(k):'').join('');
-  h+='<div class="dmid"><div class="dleft">'+(ui.map?'<div class="dmap">'+mapBody()+'</div>':'<span class="sp"></span>')+(inv?'<div class="dinv">'+inv+'</div>':'')+'</div>'
-    +(side?'<aside class="dside"><div class="dcol">'+side+'</div></aside>':'')+'</div>';
+  h+='<div class="dmid">'+(ui.map?'<div class="dmap">'+mapBody()+'</div>':'<span class="sp"></span>')+(side?'<aside class="dside"><div class="dcol">'+side+'</div></aside>':'')+'</div>'
+    +(inv?'<div class="dinv'+(INVS()==='stack'?' stack':'')+'">'+inv+'</div>':'');
   return h+'</div>';
 }
 function shLayout(){
@@ -739,9 +758,9 @@ function shLayout(){
     +'<div class="sec" style="padding:0">Table</div>'+t('map','Map of locations')+t('agenda','Agenda, act and doom')+t('bag','Chaos bag')+t('refc','Scenario reference card')+t('piles','Encounter deck and other piles')
     +'<div class="sec" style="padding:8px 0 0">Investigators</div>';
   const two=G&&nInv()>1,m=INVS();
-  if(two)h+='<div class="row"><button class="btn'+(m==='both'?' pri':'')+'" data-a="uiInvs" data-k="both">Side by side</button><button class="btn'+(m==='one'?' pri':'')+'" data-a="uiInvs" data-k="one">One at a time</button></div>';
-  if(two&&m==='both')G.inv.forEach((v,k)=>{if(v)h+=t('inv'+k,esc(v.name));});
-  h+=t('ban','Location banner')+t('thr','Threat area')+t('play','Play area')+t('hand','Hand')
+  if(two)h+='<div class="row"><button class="btn'+(m==='both'?' pri':'')+'" data-a="uiInvs" data-k="both">Side by side</button><button class="btn'+(m==='stack'?' pri':'')+'" data-a="uiInvs" data-k="stack">Stacked</button><button class="btn'+(m==='one'?' pri':'')+'" data-a="uiInvs" data-k="one">One at a time</button></div>';
+  if(two&&m!=='one')G.inv.forEach((v,k)=>{if(v)h+=t('inv'+k,esc(v.name));});
+  h+=t('ban','Location banner')+t('thr','Threat area')+t('play','Play area')+t('hand','Hand')+t('rows','Two rows: play area on top, threat area bottom right')
     +'<div class="sec" style="padding:8px 0 0">Card size in the investigator panels</div><div class="row">'+[['s','Small'],['m','Medium'],['l','Large']].map(x=>'<button class="btn'+(ui.size===x[0]?' pri':'')+'" data-a="uiSize" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
     +'<button class="btn" data-a="uiReset">Show everything</button><p class="msg" style="margin:0">These choices apply to this computer only. Hover over any card to see it full size; click it and it opens here in the right-hand column with its actions.</p></div></div></div>';
   return h;
@@ -835,6 +854,13 @@ function setDeck(i,fn,src){
 
 /* ---------- sheets ---------- */
 /* overlap the hand so up to six cards show at once; a seventh and beyond scroll */
+/* two-row play area: cards that do not fit on the top row drop to the bottom row, left of the threat area */
+function fitLanes(){
+  document.querySelectorAll('.ilanes.r2').forEach(r=>{
+    const a=r.querySelector('.pr1'),b=r.querySelector('.pr2');if(!a||!b)return;
+    while(a.scrollWidth>a.clientWidth+1&&a.children.length>1)b.insertBefore(a.lastElementChild,b.firstChild);
+  });
+}
 function fitHand(){
   document.querySelectorAll('.hand').forEach(h=>{
     const c=[...h.querySelectorAll('.hc')],n=c.length;if(n<2)return;
@@ -1047,7 +1073,8 @@ function render(){
   const top=U.sheets[U.sheets.length-1];
   let sh=top&&(G||['help','ref','games'].includes(top.t))?SHEET[top.t](top):'';
   if(top&&!sh){U.sheets.pop();return render();}
-  fitHand();
+  fitLanes();fitHand();
+  {const iv=$('.dinv');document.body.style.setProperty('--invh',(iv&&document.body.classList.contains('dk')?iv.offsetHeight:0)+'px');}
   $('#sheets').innerHTML=sh;
   if(U.pend&&U.pend.tz){const z=U.pend.tz;document.querySelectorAll('[data-z="'+z+'"]').forEach(e=>e.classList.add('tgz'));if(z==='enc')document.querySelectorAll('.enct').forEach(e=>e.classList.add('tgz'));if(G&&z==='deck'+G.active)document.querySelectorAll('[data-a="draw"]').forEach(e=>e.classList.add('tgz'));}
   document.querySelectorAll('[id^="sx-"]').forEach(e=>{if(keep[e.id])e.scrollLeft=keep[e.id];});
@@ -1204,7 +1231,12 @@ const CH={
   symKind(t){mut(()=>{G.sym[t.dataset.t].k=t.value;});}
 };
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+  const el=e.target.closest('[data-a]');
+  /* on a computer the right-hand column shows one thing at a time: a click anywhere else closes it */
+  let shut=false;
+  if(document.body.classList.contains('dk')&&U.sheets.length&&!e.target.closest('.sheet,#pend,#hov')){U.sheets=[];shut=true;}
+  if(!el||el.disabled){if(shut)render();return;}
+  if(shut)setTimeout(()=>{if(!U.sheets.length&&document.querySelector('#sheets .sheet'))render();},0);
   const pv=el.closest('[data-inv]');if(pv&&G)G.active=+pv.dataset.inv;
   if(U.pend){
     const a=el.dataset.a,p=U.pend;
