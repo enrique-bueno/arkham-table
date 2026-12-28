@@ -210,6 +210,7 @@ a.btn{text-decoration:none}
 .desk .top h1{flex:0 1 auto;margin-right:8px;font-size:24px}
 .tbtn{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:#120c07;font-size:14px;flex:none;display:flex;align-items:center;gap:6px}
 .tbtn:hover,.desk .btn:hover,.hrow button:hover{filter:brightness(1.25)}
+.chip.pri{background:var(--brass);border-color:var(--brass);color:#20160a;font-weight:700}
 .tbtn.pri{background:var(--brass);border-color:var(--brass);color:#20160a;font-weight:700}
 .tbtn:disabled{opacity:.4}
 .dmid{flex:1;min-height:0;display:flex}
@@ -735,7 +736,7 @@ function scnPiles(){
     +'<div class="sec" style="padding:4px 0 0">Piles</div><div class="row">'+pileBtn('vict','Victory')+pileBtn('aside','Set aside')+'</div><div class="row">'+pileBtn('rmv','Removed')+'<button class="btn" data-a="ref">Reference</button></div>';
 }
 function scrScn(){
-  return '<div class="top"><h1>'+esc(G.scn.n)+'</h1></div><div class="scroll">'+scnAgenda(Math.floor((COLW()-22)/2))+scnBag()+scnRef()+scnPiles()+'</div>';
+  return '<div class="top"><h1>'+esc(G.scn.n)+'</h1>'+(HOSTED&&AUTH.user?'<button class="chip'+(UNSAVED()?' pri':'')+'" style="height:38px" data-a="cloudSave" data-l="Save" data-l2="Saved">'+(UNSAVED()?'Save':'Saved')+'</button>':'')+'</div><div class="scroll">'+scnAgenda(Math.floor((COLW()-22)/2))+scnBag()+scnRef()+scnPiles()+'</div>';
 }
 /* ---------- PC layout: map in the middle, scenario at the side, investigators along the bottom ---------- */
 function deskInv(k){
@@ -794,7 +795,7 @@ function scrDesk(){
   if(ui.map)h+='<button class="tbtn'+(U.edit?' pri':'')+'" data-a="edit" aria-pressed="'+U.edit+'">Edit map</button>';
   if(act)h+='<button class="chip act" style="height:38px" data-a="pile" data-z="act">Act '+(card(act.c).g||'')+'</button>';
   h+=doomChip().replace('class="chip"','class="chip" style="height:38px"')+'<span class="sp"></span>'
-    +'<button class="tbtn" data-a="undo"'+(UNDO.length?'':' disabled')+'>Undo</button><button class="tbtn" data-a="games">Games</button><button class="tbtn" data-a="ref">Reference</button><button class="tbtn" data-a="layout">Layout</button><button class="tbtn" data-a="tab" data-t="more">More</button></div>';
+    +'<button class="tbtn" data-a="undo"'+(UNDO.length?'':' disabled')+'>Undo</button>'+(HOSTED&&AUTH.user?'<button class="tbtn'+(UNSAVED()?' pri':'')+'" data-a="cloudSave" data-l="Save" data-l2="Saved" title="Save your games to your account">'+(UNSAVED()?'Save':'Saved')+'</button>':'')+'<button class="tbtn" data-a="games">Games</button><button class="tbtn" data-a="ref">Reference</button><button class="tbtn" data-a="layout">Layout</button><button class="tbtn" data-a="tab" data-t="more">More</button></div>';
   const side=(ui.agenda?scnAgenda(177):'')+(ui.bag?scnBag():'')+(ui.refc?scnRef():'')+(ui.piles?scnPiles():'');
   let inv='';
   if(INVS()==='one'){if(!G.inv[G.active])G.active=G.inv.findIndex(Boolean);inv=deskInv(G.active);}
@@ -840,7 +841,7 @@ function scrMore(){
 function syncHTML(){
   let h='<div class="sec" style="padding:10px 0 0">Account and sync</div>';
   if(!HOSTED)return h+'<p class="msg" style="margin:0">Sign-in and sync work on the hosted app. This copy keeps its game on this device only.</p>';
-  if(AUTH.user)return h+'<p class="msg" style="margin:0">Signed in as '+esc(AUTH.user.email)+'. '+(p2pOpen()?'Linked directly to '+p2pOpen()+(p2pOpen()===1?' other device':' other devices')+': moves go straight across. ':P2P.others?'Another device has the app open; moves go through your account. ':'')+esc(U.ghMsg||'The game saves to your account a few seconds after each change.')+'</p><div class="row"><button class="btn pri" data-a="cloudSync">Sync now</button><button class="btn" data-a="signOut">Sign out</button></div>';
+  if(AUTH.user)return h+'<p class="msg" style="margin:0">Signed in as '+esc(AUTH.user.email)+'. '+(p2pOpen()?'Linked directly to '+p2pOpen()+(p2pOpen()===1?' other device':' other devices')+': moves go straight across. ':P2P.others?'Another device has the app open; moves go through your account. ':'')+esc(U.ghMsg||'Press Save to store your games in your account.')+'</p><div class="row"><button class="btn'+(UNSAVED()?' pri':'')+'" data-a="cloudSave" data-l="Save now" data-l2="Saved">'+(UNSAVED()?'Save now':'Saved')+'</button><button class="btn" data-a="signOut">Sign out</button></div>';
   return h+'<p class="msg" style="margin:0">'+esc(U.authMsg||'Not connected right now. The game is kept on this device and syncs when you are back online.')+'</p>'+(AUTH.ready?'<button class="btn pri" data-a="signIn">Sign in with Google</button>':'');
 }
 const when=t=>new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -858,7 +859,7 @@ function scrWelcome(){
   const n=Object.keys(S.lib).length,b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   let h='<div class="welcome"><h1>Arkham Table</h1><p style="color:var(--mut);margin:0">A rules-free table. It shuffles, deals and counts; you run the game.</p>'
     +(n?b('games','Continue a game ('+n+')','pri'):'')+b('setup','Set up a new game',n?'':'pri');
-  if(HOSTED&&AUTH.user)h+=b('cloudSync','Sync now');
+  if(HOSTED&&AUTH.user)h+=b('cloudSave',UNSAVED()?'Save to my account':'Saved to my account',UNSAVED()?'pri':'');
   h+='<label class="btn" style="width:100%;max-width:300px">Load a game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
     +b('ref','Reference: cards, round order, actions')+b('help','How it works');
   if(HOSTED&&AUTH.user)h+='<p style="color:var(--mut);margin:0;font-size:14px">Signed in as '+esc(AUTH.user.email)+(U.ghMsg?'. '+esc(U.ghMsg):'')+'</p>'+b('signOut','Sign out');
@@ -1114,7 +1115,7 @@ function shHelp(){
    +'<li><b>Edit</b> on the investigator screen lets you reorder cards in the play and threat areas with the arrows.</li>'
    +'<li><b>Scenario</b> holds the chaos bag, the scenario reference card, the agenda and act, doom and the piles. Doom reads as agenda(total), so 3(6) is three on the agenda and six altogether.</li>'
    +'<li><b>Back</b>: your phone’s back gesture closes whatever is open; at the main screen, swipe back twice to leave.</li>'
-   +'<li><b>Sync</b>: sign in with Google once on each device. When two of your devices have the app open they link directly, and a move on one shows on the other almost at once. Your account keeps the saved copy. If you make moves on two devices at the same moment, both are kept and combined.</li>'
+   +'<li><b>Sync</b>: sign in with Google once on each device. When two of your devices have the app open they link directly, and a move on one shows on the other almost at once. Press Save to store your games in your account; the app also saves when you leave it with unsaved changes. Each device stays on the game you opened on it. If you make moves on two devices at the same moment, both are kept and combined.</li>'
    +'<li><b>On a computer</b>: the map and your investigators are on the left, and the right-hand column shows the scenario, or the card you clicked with its actions. Use Layout in the top bar to choose which parts show. Hover over a card to see it full size.</li>'
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
@@ -1281,8 +1282,9 @@ const ACT={
     save();G=e.game;S.ts=NOW();UNDO.length=0;U.sheets=[];U.sel=null;U.pend=null;U.setup=null;U.tab='you';save();render();schedulePush();toast('Continuing '+e.name);},
   delGame(d){const e=S.lib[d.id];if(!e||!confirm('Delete "'+e.name+'" from every device? This cannot be undone.'))return;
     if(G&&G.id===e.id){G=null;UNDO.length=0;}
-    delete S.lib[d.id];S.del[d.id]=NOW();S.ts=NOW();save();render();schedulePush();},
-  cloudSync(){U.ghMsg='Syncing…';render();cloudCheck(true);},
+    delete S.lib[d.id];S.del[d.id]=NOW();S.ts=NOW();save();render();p2pSend({k:'del',id:d.id,ts:S.del[d.id]});schedulePush();},
+  cloudSync(){U.ghMsg='Saving…';render();cloudCheck(true);},
+  cloudSave(){if(!AUTH.user)return toast(HOSTED?'Sign in first':'Saving to an account works on the hosted app');cloudCheck(true);},
   saveFile(){save();const o={v:1,game:G};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='arkham-table-pocket-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 };
 function returnToks(){const b=G.bag;for(const t of b.out)if(t!=='bless'&&t!=='curse')b.in.push(t);b.out=[];}
@@ -1298,7 +1300,7 @@ const CH={
   suBagCy(t){U.setup.bagCycle=t.value;},suDiff(t){U.setup.diff=t.value;},
   deckFile(t){const i=+t.dataset.i,f=t.files[0];if(!f)return;syncSetup();const r=new FileReader();r.onload=()=>setDeck(i,()=>slimDeck(JSON.parse(r.result)),f.name);r.readAsText(f);},
   loadFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||s.v!==1||!s.game||!s.game.z)throw 0;save();G=s.game;if(!G.id||G.id==='legacy')G.id=gid();UNDO.length=0;U.sheets=[];U.tab='you';touch();save();render();toast('Save loaded');}catch(e){toast('That file is not a Pocket save');}};r.readAsText(f);},
-  guideUrl(t){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('The link needs to start with https://');return;}if((S.guides[t.dataset.k]||'')===v)return;S.guides[t.dataset.k]=v;S.gts=NOW();save();setTimeout(render,0);schedulePush();toast(v?'Booklet link saved':'Booklet link removed');},
+  guideUrl(t){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('The link needs to start with https://');return;}if((S.guides[t.dataset.k]||'')===v)return;S.guides[t.dataset.k]=v;S.gts=NOW();S.ts=NOW();p2pSend({k:'gd',m:S.guides,ts:S.gts});save();setTimeout(render,0);schedulePush();toast(v?'Booklet link saved':'Booklet link removed');},
   imgSrc(t){S.settings.img=t.value;for(const k in IMG)delete IMG[k];save();render();},
   symVal(t){mut(()=>{G.sym[t.dataset.t].m=+t.value||0;});},
   symKind(t){mut(()=>{G.sym[t.dataset.t].k=t.value;});}
@@ -1479,8 +1481,9 @@ function mergeGame(b,l,r){
   return m;
 }
 let RTS=null;
-async function cloudCheck(manual,quiet){
-  if(!AUTH.user||U.ghBusy)return;U.ghBusy=true;let show=!quiet;
+const UNSAVED=()=>!!(AUTH.user&&RTS!==null&&((S.ts||0)>RTS||U.unsaved));
+async function cloudCheck(manual,quiet,push){
+  if(!AUTH.user||U.ghBusy)return;U.ghBusy=true;let show=!quiet;const wasUn=UNSAVED();
   try{
     const was=G&&G.id;
     const remote=await cloudPull();stash();RTS=remote?remote.ts:0;
@@ -1495,19 +1498,23 @@ async function cloudCheck(manual,quiet){
       const rg=remote.guides&&remote.guides.ts||0;
       if(rg>(S.gts||0)){S.guides=remote.guides.m||{};S.gts=rg;}else if((S.gts||0)>rg)need=true;
       const lt=S.ts||0;
-      if(remote.ts>lt){if(remote.cur&&S.lib[remote.cur]&&remote.cur!==(G&&G.id)){G=S.lib[remote.cur].game;resumed=true;}S.ts=remote.ts;}
+      if(remote.ts>lt){if(!G&&remote.cur&&S.lib[remote.cur]){G=S.lib[remote.cur].game;resumed=true;}S.ts=remote.ts;}
       else if(lt>remote.ts)need=true;
       if(resumed){UNDO.length=0;U.pend=null;if((G&&G.id)!==was){U.sheets=[];U.setup=null;U.sel=null;}}
     }
     save();
     const snap={};for(const id in S.lib)snap[id]={ts:S.lib[id].ts,s:JSON.stringify(S.lib[id].game)};
-    if(need&&(G||Object.keys(S.lib).length||Object.keys(S.del).length)){await cloudPush();RTS=S.ts||0;S.base=snap;p2pSend({k:'ck'});}
+    const send=need&&(manual||push)&&(G||Object.keys(S.lib).length||Object.keys(S.del).length);
+    if(send){await cloudPush();RTS=S.ts||0;S.base=snap;p2pSend({k:'ck'});}
+    U.unsaved=need&&!send;
     try{save();}catch(x){}
     if(took)HOT=Date.now();
     if(mixed)toast('Moves from both devices were combined');
     if(resumed||took||manual)show=true;
-    U.ghMsg=resumed&&G?'Resumed the game from your other device at '+clock()+'.':need?'Saved to your account at '+clock()+'.':'Up to date at '+clock()+'.';
-    if(resumed&&G&&(!quiet||G.id!==was))toast('Resumed the game from your other device');
+    U.ghMsg=send?'Saved to your account at '+clock()+'.':need?'There are changes on this device that are not saved to your account yet.':resumed&&G?'Loaded the saved game at '+clock()+'.':'Your account has everything, as of '+clock()+'.';
+    if(manual)toast(send?'Saved to your account':need?'Could not save':'Already saved');
+    if(UNSAVED()!==wasUn)show=true;
+
   }catch(e){U.ghMsg='Sync problem: '+(e.message==='Failed to fetch'?'could not reach the save service.':e.message);if(manual)toast(U.ghMsg);}
   U.ghBusy=false;if(show)render();
 }
@@ -1593,11 +1600,14 @@ function p2pBroadcast(only){
 }
 function p2pMsg(from,m){
   if(m.k==='ck')return void cloudCheck(false,true);
+  if(m.k==='del'){if(!(S.del[m.id]>=m.ts))S.del[m.id]=m.ts;if(S.lib[m.id]&&S.del[m.id]>=S.lib[m.id].ts){delete S.lib[m.id];if(G&&G.id===m.id){G=null;UNDO.length=0;U.sheets=[];}if(m.ts>(S.ts||0))S.ts=m.ts;save();render();}return;}
+  if(m.k==='gd'){if(m.ts>(S.gts||0)){S.guides=m.m||{};S.gts=m.ts;save();}return;}
   if(m.k==='ack'){const t=P2P.sent[m.id];if(t&&t.ts===m.ts)S.base[m.id]=t;return;}
   if(m.k!=='g'||!m.e)return;
   stash();const was=G&&G.id,w=absorb(m.e);let changed=w==='took'||w==='merged';
   if(G&&S.lib[G.id]&&S.lib[G.id].game!==G)G=S.lib[G.id].game;
-  if(m.sts>(S.ts||0)){if(m.e.id!==(G&&G.id)&&S.lib[m.e.id]){G=S.lib[m.e.id].game;changed=true;}S.ts=m.sts;}
+  if(m.sts>(S.ts||0)){if(!G&&S.lib[m.e.id]){G=S.lib[m.e.id].game;changed=true;}S.ts=m.sts;}
+  if(w==='took'&&m.e.id!==(G&&G.id))changed=changed||!!document.querySelector('#sheets .sheet');
   if(changed){HOT=Date.now();UNDO.length=0;U.pend=null;if((G&&G.id)!==was){U.sheets=[];U.setup=null;U.sel=null;}}
   save();
   if(w==='took'||w==='same')p2pSend({k:'ack',id:m.e.id,ts:m.e.ts},from);
@@ -1609,12 +1619,12 @@ addEventListener('pagehide',()=>{
   if(P2P.me&&IDTOK)try{fetch(docURL()+'?updateMask.fieldPaths=rtc.'+DEV,{method:'PATCH',keepalive:true,headers:{'Authorization':'Bearer '+IDTOK,'Content-Type':'application/json'},body:'{"fields":{}}'});}catch(e){}
 });
 function schedulePush(){
-  clearTimeout(schedulePush.p);schedulePush.p=setTimeout(p2pBroadcast,30);
-  clearTimeout(schedulePush.t);
-  const linked=P2P.others>0&&p2pOpen()>=P2P.others;
-  schedulePush.t=setTimeout(()=>{if(!AUTH.user)return;if(U.ghBusy)return schedulePush();cloudCheck(false,true);},linked?3000:P2P.others?200:1500);
+  clearTimeout(schedulePush.p);schedulePush.p=setTimeout(()=>{p2pBroadcast();markSave();},30);
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudCheck();});
+/* keep the Save button's state right without redrawing the whole screen */
+function markSave(){const u=UNSAVED();document.querySelectorAll('[data-a="cloudSave"]').forEach(e=>{e.classList.toggle('pri',u);if(e.dataset.l)e.textContent=u?e.dataset.l:e.dataset.l2;});}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(UNSAVED())cloudCheck(false,true,true);}else cloudCheck();});
+
 /* ---------- the phone's back gesture closes what is open ---------- */
 let HLAST=0;
 const guard=()=>{try{history.pushState({k:'guard'},'');}catch(e){}};
