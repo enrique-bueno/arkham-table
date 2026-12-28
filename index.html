@@ -300,7 +300,7 @@ const UISZ=()=>({s:.82,m:1,l:1.25}[UI().size]||1)*Math.max(.7,Math.min(1.1,inner
 const ini=n=>String(n||'').replace(/[^\p{L}\p{N} .-]/gu,'').split(/[ .-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 
 /* ---------- state ---------- */
-function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},del:{},guides:{},gts:0,last:{decks:[null,null,null,null,null,null],n:1}};}
+function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},del:{},base:{},guides:{},gts:0,last:{decks:[null,null,null,null,null,null],n:1}};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(blank(),s);}catch(e){}return blank();}
 let S=load(),G=S.game;
 const UNDO=[];
@@ -311,8 +311,9 @@ function gameName(g){const inv=(g.inv||[]).filter(Boolean).map(v=>v.name).join('
 function stash(){if(!G)return;if(!G.id)G.id='legacy';if(!G.ts)G.ts=S.ts||Date.now();S.lib[G.id]={id:G.id,name:gameName(G),ts:G.ts,game:G};}
 function save(){stash();S.game=G;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const NOW=()=>Math.max(Date.now(),(S.ts||0)+1,((G&&G.ts)||0)+1);
-function touch(){S.ts=NOW();if(G)G.ts=S.ts;schedulePush();}
-function mut(fn){UNDO.push(JSON.stringify(G));if(UNDO.length>60)UNDO.shift();fn();S.ts=G.ts=NOW();render();save();schedulePush();}
+let HOT=0;
+function touch(){HOT=Date.now();S.ts=NOW();if(G)G.ts=S.ts;schedulePush();}
+function mut(fn){UNDO.push(JSON.stringify(G));if(UNDO.length>60)UNDO.shift();fn();HOT=Date.now();S.ts=G.ts=NOW();render();save();schedulePush();}
 function undo(){if(!UNDO.length)return toast('Nothing to undo');G=JSON.parse(UNDO.pop());S.ts=G.ts=NOW();render();save();schedulePush();toast('Undone');}
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400);}
 const Z=n=>G.z[n]||(G.z[n]=[]);
@@ -1113,7 +1114,7 @@ function shHelp(){
    +'<li><b>Edit</b> on the investigator screen lets you reorder cards in the play and threat areas with the arrows.</li>'
    +'<li><b>Scenario</b> holds the chaos bag, the scenario reference card, the agenda and act, doom and the piles. Doom reads as agenda(total), so 3(6) is three on the agenda and six altogether.</li>'
    +'<li><b>Back</b>: your phone’s back gesture closes whatever is open; at the main screen, swipe back twice to leave.</li>'
-   +'<li><b>Sync</b>: sign in with Google once on each device. Each move saves to your account within about a second, and any other device that has the app open follows within a few seconds. If you make moves on two devices at the same moment, the later one wins.</li>'
+   +'<li><b>Sync</b>: sign in with Google once on each device. Each move saves to your account within about a second, and any other device that has the app open follows within a few seconds. If you make moves on two devices at the same moment, both are kept and combined.</li>'
    +'<li><b>On a computer</b>: the map and your investigators are on the left, and the right-hand column shows the scenario, or the card you clicked with its actions. Use Layout in the top bar to choose which parts show. Hover over a card to see it full size.</li>'
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
@@ -1414,17 +1415,68 @@ async function cloudPush(){
   await cloudReq('PATCH',JSON.stringify({fields:{ts:{integerValue:String(S.ts||0)},cur:{stringValue:G?G.id:''},lib:{stringValue:lib},del:{stringValue:JSON.stringify(S.del)},guides:{stringValue:JSON.stringify({m:S.guides,ts:S.gts||0})}}}));
 }
 const clock=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+/* When two devices change the same game before either has seen the other's move, both sets of moves are kept:
+   whatever this device changed since the last sync is re-applied on top of the other device's version. */
+const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function m3(b,l,r,key){
+  if(jeq(l,b))return r;if(jeq(r,b))return l;
+  const o=x=>x&&typeof x==='object'&&!Array.isArray(x);
+  if(key!=='bag'&&o(l)&&o(r)){const B=o(b)?b:{},out={};new Set(Object.keys(l).concat(Object.keys(r))).forEach(k=>{const v=m3(B[k],l[k],r[k],k);if(v!==undefined)out[k]=v;});return out;}
+  if(Array.isArray(l)&&Array.isArray(r)&&l.length===r.length&&l.every(o)&&r.every(o))return l.map((x,i)=>m3(Array.isArray(b)?b[i]:undefined,x,r[i]));
+  return l;
+}
+function mergeGame(b,l,r){
+  const strip=g=>{const o=Object.assign({},g);delete o.z;delete o.ts;return o;};
+  const m=m3(strip(b),strip(l),strip(r));
+  m.uid=Math.max(l.uid||0,r.uid||0);
+  const idx=g=>{const o={};for(const k in g.z)g.z[k].forEach((c,i)=>{o[c.id]={z:k,i,c};});return o;};
+  const B=idx(b),L=idx(l),R=idx(r),z={};
+  for(const k in r.z)z[k]=r.z[k].slice();
+  for(const k in l.z)if(!z[k])z[k]=[];
+  const remove=id=>{for(const k in z){const i=z[k].findIndex(c=>c.id===id);if(i>=0)z[k].splice(i,1);}};
+  for(const k in l.z)l.z[k].forEach((c,i)=>{
+    const bb=B[c.id];
+    if(bb&&bb.z===k&&jeq(bb.c,c))return;
+    if(!bb&&R[c.id]&&!B[c.id]&&!jeq(R[c.id].c,c))c=Object.assign({},c,{id:++m.uid});
+    else remove(c.id);
+    z[k].splice(Math.min(i,z[k].length),0,c);
+  });
+  for(const k in l.z){
+    const ids=a=>(a||[]).map(c=>c.id),bz=ids(b.z[k]),lz=ids(l.z[k]),rz=ids(r.z[k]);
+    const com=bz.filter(id=>lz.indexOf(id)>=0),lo=lz.filter(id=>com.indexOf(id)>=0);
+    if(com.join()===lo.join())continue;
+    const comR=bz.filter(id=>rz.indexOf(id)>=0),ro=rz.filter(id=>comR.indexOf(id)>=0);
+    if(comR.join()!==ro.join())continue;
+    const pos={};lz.forEach((id,i)=>{pos[id]=i;});
+    z[k]=z[k].filter(c=>pos[c.id]!=null).sort((x,y)=>pos[x.id]-pos[y.id]).concat(z[k].filter(c=>pos[c.id]==null));
+  }
+  m.z=z;
+  const seen={};let n=0;for(const k in z)for(const c of z[k]){if(seen[c.id])return null;seen[c.id]=1;n++;}
+  const want={};Object.keys(L).concat(Object.keys(R)).forEach(id=>{want[id]=1;});
+  if(n<Object.keys(want).length)return null;
+  return m;
+}
 let RTS=null;
 async function cloudCheck(manual,quiet){
   if(!AUTH.user||U.ghBusy)return;U.ghBusy=true;let show=!quiet;
   try{
     const was=G&&G.id;
     const remote=await cloudPull();stash();RTS=remote?remote.ts:0;
-    let need=!remote,resumed=false,took=false;
+    let need=!remote,resumed=false,took=false,mixed=false;
     if(remote){
       for(const id in remote.del)if(!(S.del[id]>=remote.del[id])){S.del[id]=remote.del[id];took=true;}
       for(const id in S.del)if(!(remote.del[id]>=S.del[id]))need=true;
-      for(const id in remote.lib){const e=remote.lib[id];if(S.del[id]>=e.ts)continue;const l=S.lib[id];if(!l||e.ts>l.ts){S.lib[id]=e;took=true;}}
+      for(const id in remote.lib){
+        const e=remote.lib[id];if(S.del[id]>=e.ts)continue;
+        const l=S.lib[id],b=S.base[id];
+        if(!l){S.lib[id]=e;took=true;continue;}
+        if(e.ts===l.ts)continue;
+        if(b&&l.ts!==b.ts&&e.ts!==b.ts){
+          let m=null;try{m=mergeGame(JSON.parse(b.s),l.game,e.game);}catch(x){m=null;}
+          if(m){m.ts=Math.max(Date.now(),e.ts+1,l.ts+1);S.lib[id]={id,name:gameName(m),ts:m.ts,game:m};if(m.ts>(S.ts||0))S.ts=m.ts;took=true;mixed=true;continue;}
+        }
+        if(b?(e.ts>b.ts&&l.ts===b.ts)||(e.ts>l.ts&&l.ts!==b.ts):e.ts>l.ts){S.lib[id]=e;took=true;}
+      }
       for(const id in S.lib){const l=S.lib[id];if(S.del[id]>=l.ts){delete S.lib[id];took=true;continue;}const e=remote.lib[id];if(!e||l.ts>e.ts)need=true;}
       if(G&&!S.lib[G.id]){G=null;resumed=true;}
       else if(G&&S.lib[G.id].game!==G){G=S.lib[G.id].game;resumed=true;}
@@ -1436,7 +1488,11 @@ async function cloudCheck(manual,quiet){
       if(resumed){UNDO.length=0;U.pend=null;if((G&&G.id)!==was){U.sheets=[];U.setup=null;U.sel=null;}}
     }
     save();
+    const snap={};for(const id in S.lib)snap[id]={ts:S.lib[id].ts,s:JSON.stringify(S.lib[id].game)};
     if(need&&(G||Object.keys(S.lib).length||Object.keys(S.del).length)){await cloudPush();RTS=S.ts||0;}
+    S.base=snap;try{save();}catch(x){}
+    if(took)HOT=Date.now();
+    if(mixed)toast('Moves from both devices were combined');
     if(resumed||took||manual)show=true;
     U.ghMsg=resumed&&G?'Resumed the game from your other device at '+clock()+'.':need?'Saved to your account at '+clock()+'.':'Up to date at '+clock()+'.';
     if(resumed&&G&&(!quiet||G.id!==was))toast('Resumed the game from your other device');
@@ -1452,10 +1508,10 @@ async function cloudPeek(){
     if(ts!==RTS&&!U.ghBusy)cloudCheck(false,true);
   }catch(e){}
 }
-setInterval(cloudPeek,3000);
+(function peekLoop(){cloudPeek().then(()=>setTimeout(peekLoop,Date.now()-HOT<120000?1000:3000));})();
 function schedulePush(){
   clearTimeout(schedulePush.t);
-  schedulePush.t=setTimeout(()=>{if(!AUTH.user)return;if(U.ghBusy)return schedulePush();cloudCheck(false,true);},700);
+  schedulePush.t=setTimeout(()=>{if(!AUTH.user)return;if(U.ghBusy)return schedulePush();cloudCheck(false,true);},200);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudCheck();});
 /* ---------- the phone's back gesture closes what is open ---------- */
@@ -1470,7 +1526,7 @@ guard();
 addEventListener('resize',()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render();});
 if(G&&!G.z){G=null;}
 if(!S.last.decks)S.last.decks=[];
-if(!S.lib)S.lib={};if(!S.del)S.del={};if(!S.guides)S.guides={};
+if(!S.lib)S.lib={};if(!S.del)S.del={};if(!S.base)S.base={};if(!S.guides)S.guides={};
 if(G&&G.id&&S.lib[G.id])S.lib[G.id].game=G;
 if(!S.settings.gh)S.settings.gh=null;
 if(G&&G.bag.sealed&&G.bag.sealed.length){G.bag.sealed.forEach(t=>G.bag.in.push(t));G.bag.sealed=[];}
