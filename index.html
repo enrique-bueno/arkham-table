@@ -301,7 +301,7 @@ const UISZ=()=>({s:.82,m:1,l:1.25}[UI().size]||1)*Math.max(.7,Math.min(1.1,inner
 const ini=n=>String(n||'').replace(/[^\p{L}\p{N} .-]/gu,'').split(/[ .-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 
 /* ---------- state ---------- */
-function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},del:{},base:{},guides:{},gts:0,last:{decks:[null,null,null,null,null,null],n:1}};}
+function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},del:{},base:{},guides:{},decks:{},gts:0,last:{decks:[null,null,null,null,null,null],n:1}};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(blank(),s);}catch(e){}return blank();}
 let S=load(),G=S.game;
 const UNDO=[];
@@ -809,6 +809,62 @@ function shInvs(){
   G.inv.forEach((x,k)=>{if(x)h+='<button class="btn'+(k===G.active?' pri':'')+'" style="justify-content:flex-start;gap:10px;padding:0 12px" data-a="inv" data-i="'+k+'"><span class="dot i'+k+'"></span>'+esc(x.name)+'<span class="sp"></span><span style="opacity:.85">'+x.hl+'/'+x.hp+' · '+x.sn+'/'+x.sp+'</span></button>';});
   return h+'</div></div></div>';
 }
+/* ---------- decks ---------- */
+const deckCount=d=>Object.values(d.slots).reduce((a,b)=>a+(+b||0),0);
+const deckXp=d=>Object.keys(d.slots).reduce((a,k)=>a+(card(k).x||0)*(+d.slots[k]||0),0);
+function decksChanged(){S.gts=NOW();S.ts=NOW();p2pSend({k:'gd',m:S.guides,d:S.decks,ts:S.gts});save();setTimeout(markSave,0);}
+function keepDeck(data,src,noUpdate){
+  src=/^[{[]/.test((src||'').trim())?'':(src||'').trim();
+  let id=Object.keys(S.decks).find(k=>src&&S.decks[k].src===src)||Object.keys(S.decks).find(k=>S.decks[k].data.investigator_code===data.investigator_code&&jeq(S.decks[k].data.slots,data.slots));
+  if(id){if(noUpdate||jeq(S.decks[id].data,data))return id;S.decks[id].data=data;S.decks[id].name=data.name||S.decks[id].name;}
+  else{id=gid();S.decks[id]={id,name:data.name||'Deck',src,data,made:Date.now()};}
+  decksChanged();return id;
+}
+const deckLine=k=>{const d=S.decks[k],iv=card(d.data.investigator_code),xp=deckXp(d.data);return esc(iv.n||'Investigator')+' · '+deckCount(d.data)+' cards'+(xp?' · '+xp+' XP':'');};
+function shDecks(){
+  const ids=Object.keys(S.decks).sort((a,b)=>(S.decks[a].name||'').localeCompare(S.decks[b].name||''));
+  let h='<div class="sheet"><h2>Decks<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">';
+  if(!ids.length)h+='<p class="msg" style="margin:0">No decks yet. Import one below; decks you load when setting up a game are kept here too.</p>';
+  ids.forEach(k=>{h+='<button class="btn" style="height:auto;padding:9px 14px;flex-direction:column;align-items:flex-start;text-align:left" data-a="deckOpen" data-id="'+esc(k)+'"><b style="white-space:normal;line-height:1.25">'+esc(S.decks[k].name)+'</b><span style="font-size:13px;opacity:.8">'+deckLine(k)+'</span></button>';});
+  h+='<div class="sec" style="padding:10px 0 0">Import a deck</div><label class="f">ArkhamDB or arkham.build link, or deck JSON<input id="dkSrc" placeholder="https://arkhamdb.com/decklist/view/…" autocapitalize="off" autocorrect="off" spellcheck="false"></label>'
+    +'<div class="row"><button class="btn pri" data-a="deckImport">Import</button><label class="btn">From a file<input type="file" accept=".json,application/json" data-ch="deckImportFile" style="display:none"></label></div>'
+    +(U.dkMsg?'<p class="msg" style="margin:0">'+esc(U.dkMsg)+'</p>':'')+'</div></div></div>';
+  return h;
+}
+function shDeck(s){
+  const d=S.decks[s.id];if(!d)return '';
+  const sl=d.data.slots,codes=Object.keys(sl).filter(k=>+sl[k]>0),xp=deckXp(d.data),ic=d.data.investigator_code;
+  const nm=k=>card(k).n||('Card '+k),pips=k=>{const x=card(k).x||0;return x?'<span style="color:#e3c27a;letter-spacing:1px;margin-left:6px" aria-label="'+x+' experience">'+'●'.repeat(Math.min(x,5))+'</span>':'';};
+  let h='<div class="sheet"><h2>'+esc(d.name)+'<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">';
+  if(s.edit)h+='<label class="f">Deck name<input data-ch="deckName" data-id="'+esc(s.id)+'" value="'+esc(d.name)+'"></label>';
+  h+='<button class="btn" data-a="cardV" data-code="'+esc(ic)+'"><span style="flex:1;text-align:left">'+esc(nm(ic))+'</span><small style="color:var(--mut)">Investigator</small></button>'
+    +'<p class="msg" style="margin:0">'+deckCount(d.data)+' cards · '+xp+' XP in the deck'+(s.edit&&s.xp0!=null&&xp!==s.xp0?' · '+(xp>s.xp0?'+':'−')+Math.abs(xp-s.xp0)+' XP since you started editing':'')+'</p>'
+    +'<div class="row"><button class="btn'+(s.edit?' pri':'')+'" data-a="deckEdit">'+(s.edit?'Done':'Edit or upgrade')+'</button>'+(d.src?'<button class="btn" data-a="deckRe">Re-import</button>':'')+'<button class="btn" data-a="deckDel">Delete</button></div>';
+  const grp={a:[],e:[],s:[],o:[]};codes.forEach(k=>{const t=card(k).t;(grp[t]||grp.o).push(k);});
+  [['a','Assets'],['e','Events'],['s','Skills'],['o','Other']].forEach(g=>{
+    const a=grp[g[0]].sort((x,y)=>nm(x).localeCompare(nm(y))||(card(x).x||0)-(card(y).x||0));if(!a.length)return;
+    h+='<div class="sec" style="padding:8px 0 0">'+g[1]+' ('+a.reduce((n,k)=>n+(+sl[k]),0)+')</div>';
+    a.forEach(k=>{
+      if(s.edit)h+='<div style="display:flex;gap:6px;align-items:center;width:100%"><button class="btn" style="flex:1 1 auto;min-width:0;justify-content:flex-start" data-a="cardV" data-code="'+esc(k)+'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm(k))+'</span>'+pips(k)+'</button><span class="step" style="flex:none;background:#120c07;border:1px solid var(--line);height:48px"><button data-a="deckQty" data-code="'+esc(k)+'" data-d="-1" aria-label="One fewer '+esc(nm(k))+'">−</button><b style="min-width:26px;text-align:center">'+sl[k]+'</b><button data-a="deckQty" data-code="'+esc(k)+'" data-d="1" aria-label="One more '+esc(nm(k))+'">+</button></span></div>';
+      else h+='<button class="btn" style="justify-content:flex-start" data-a="cardV" data-code="'+esc(k)+'"><b style="min-width:30px;text-align:left">'+sl[k]+'×</b><span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm(k))+pips(k)+'</span></button>';
+    });
+  });
+  if(s.edit)h+='<div class="sec" style="padding:10px 0 0">Add a card</div><label class="f">Name or card number<input id="dkQ" value="'+esc(s.q||'')+'" placeholder="e.g. Lucky! or 01080" autocapitalize="off" autocorrect="off"></label><div class="list" id="dkR" style="flex:none;overflow:visible">'+deckResults(s.q||'')+'</div>';
+  else h+='<p class="msg" style="margin:0">Changes here apply to new games. A game already in play keeps the deck it started with.</p>';
+  return h+'</div></div></div>';
+}
+function deckResults(q){
+  q=q.trim().toLowerCase();if(q.length<2)return '<p class="msg" style="margin:0">Type at least two letters.</p>';
+  const out=[];
+  for(const k of Object.keys(CARDS)){const c=CARDS[k];if(c.u||!c.n||c.e||'aes'.indexOf(c.t)<0)continue;if(c.n.toLowerCase().indexOf(q)>=0||k.indexOf(q)===0){out.push(k);if(out.length>=40)break;}}
+  out.sort((a,b)=>CARDS[a].n.localeCompare(CARDS[b].n)||(CARDS[a].x||0)-(CARDS[b].x||0));
+  let h='';out.forEach(k=>{const c=CARDS[k];h+='<div style="display:flex;gap:6px;width:100%"><button class="btn" style="flex:1 1 auto;min-width:0" data-a="deckAdd" data-code="'+k+'"><span style="flex:1;text-align:left">+ '+esc(c.n)+'</span><small style="color:var(--mut)">'+TYPE[c.t]+(c.x?' · '+c.x+' XP':'')+'</small></button><button class="btn" style="flex:0 0 64px;padding:0;justify-content:center" data-a="cardV" data-code="'+k+'">View</button></div>';});
+  return h||'<p class="msg" style="margin:0">No player cards found.</p>';
+}
+function shCardV(s){
+  const c=card(s.code);
+  return '<div class="sheet"><div class="big"><button class="x" data-a="close" aria-label="Close">✕</button><span class="nm">'+esc(c.n||('Card '+s.code))+'</span><span class="ty">'+(TYPE[c.t]||'Card')+(c.x?' · '+c.x+' XP':'')+'</span>'+imgTag(s.code,c.orig)+'</div></div>';
+}
 function shLayout(){
   const ui=UI(),t=(k,l)=>'<button class="btn tog'+(ui[k]?' on':'')+'" data-a="uiTog" data-k="'+k+'" aria-pressed="'+!!ui[k]+'">'+l+'<i>'+(ui[k]?'On':'Off')+'</i></button>';
   let h='<div class="sheet"><h2>Layout<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">'
@@ -832,7 +888,7 @@ function shLayout(){
 function scrMore(){
   const b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   return '<div class="top"><h1>Arkham Table Pocket</h1></div><div class="scroll"><div class="list" style="flex:none;overflow:visible">'
-    +b('home','Main menu')+b('games','Games: continue, switch or delete','pri')+b('fs','Full screen on / off')+b('add','Import a card')+b('ref','Reference: cards, round order, actions')+b('setup','New game')+b('saveFile','Save game to a file')
+    +b('home','Main menu')+b('games','Games: continue, switch or delete','pri')+b('decks','Decks: import, view, upgrade')+b('fs','Full screen on / off')+b('add','Import a card')+b('ref','Reference: cards, round order, actions')+b('setup','New game')+b('saveFile','Save game to a file')
     +'<label class="btn" style="justify-content:flex-start;padding:0 14px">Load game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
     +'<label class="f" style="margin-top:8px">Card images<select data-ch="imgSrc"><option value="ab"'+(S.settings.img==='ab'?' selected':'')+'>arkham.build, then ArkhamDB</option><option value="db"'+(S.settings.img==='db'?' selected':'')+'>ArkhamDB, then arkham.build</option><option value="off"'+(S.settings.img==='off'?' selected':'')+'>No images</option></select></label>'
     +'<div class="sec" style="padding:10px 0 0">Play area on the phone</div><div class="row">'+[['one','One row'],['two','Two rows'],['auto','Automatic']].map(x=>'<button class="btn'+((S.settings.prow||'auto')===x[0]?' pri':'')+'" data-a="prow" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
@@ -858,7 +914,7 @@ function shMore(){return '<div class="sheet">'+scrMore().replace('<div class="to
 function scrWelcome(){
   const n=Object.keys(S.lib).length,b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   let h='<div class="welcome"><h1>Arkham Table</h1><p style="color:var(--mut);margin:0">A rules-free table. It shuffles, deals and counts; you run the game.</p>'
-    +(G?b('resume','Resume: '+esc(gameName(G)),'pri'):'')+(n?b('games',(G?'Load another game':'Continue a game')+' ('+n+')',G?'':'pri'):'')+b('setup','Set up a new game',n?'':'pri');
+    +(G?b('resume','Resume: '+esc(gameName(G)),'pri'):'')+(n?b('games',(G?'Load another game':'Continue a game')+' ('+n+')',G?'':'pri'):'')+b('setup','Set up a new game',n?'':'pri')+b('decks','Decks'+(Object.keys(S.decks).length?' ('+Object.keys(S.decks).length+')':''));
   if(HOSTED&&AUTH.user)h+=b('cloudSave',UNSAVED()?'Save to my account':'Saved to my account',UNSAVED()?'pri':'');
   h+='<label class="btn" style="width:100%;max-width:300px">Load a game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
     +b('ref','Reference: cards, round order, actions')+b('help','How it works');
@@ -887,7 +943,7 @@ function scrSetup(){
   h+='<label class="f">Add a set<select data-ch="suSetAdd"><option value="">choose…</option>'+Object.keys(D.sets).filter(k=>s.sets.indexOf(k)<0).sort((a,b)=>D.sets[a].localeCompare(D.sets[b])).map(k=>opt(k,D.sets[k])).join('')+'</select></label>';
   h+='<label class="f" style="pointer-events:none">Investigators</label><div class="row">'+[1,2,3,4,5,6].map(n=>'<button class="btn'+(s.n===n?' pri':'')+'" data-a="suN" data-n="'+n+'" aria-label="'+n+(n===1?' investigator':' investigators')+'">'+n+'</button>').join('')+'</div>';
   for(let i=0;i<s.n;i++){const d=s.decks[i];
-    h+='<label class="f">Deck '+(i+1)+'<input data-deck="'+i+'" value="'+esc(d.src)+'" placeholder="ArkhamDB link, or paste deck JSON" autocapitalize="off" autocorrect="off"></label><div class="row"><button class="btn" data-a="loadDeck" data-i="'+i+'">Load deck</button><label class="btn">From file<input type="file" accept=".json,application/json" data-ch="deckFile" data-i="'+i+'" style="display:none"></label></div><div class="msg '+(d.ok?'ok':d.err?'err':'')+'">'+esc(d.msg||'')+'</div>';}
+    h+='<label class="f">Deck '+(i+1)+'<input data-deck="'+i+'" value="'+esc(d.src)+'" placeholder="ArkhamDB link, or paste deck JSON" autocapitalize="off" autocorrect="off"></label>'+(Object.keys(S.decks).length?'<label class="f">or one of your decks<select data-ch="suSaved" data-i="'+i+'"><option value="">choose…</option>'+Object.keys(S.decks).sort((a,b)=>S.decks[a].name.localeCompare(S.decks[b].name)).map(k=>'<option value="'+esc(k)+'">'+esc(S.decks[k].name)+' ('+esc(card(S.decks[k].data.investigator_code).n||'')+')</option>').join('')+'</select></label>':'')+'<div class="row"><button class="btn" data-a="loadDeck" data-i="'+i+'">Load deck</button><label class="btn">From file<input type="file" accept=".json,application/json" data-ch="deckFile" data-i="'+i+'" style="display:none"></label></div><div class="msg '+(d.ok?'ok':d.err?'err':'')+'">'+esc(d.msg||'')+'</div>';}
   h+='<label class="f">Chaos bag<select data-ch="suBagCy">'+Object.keys(D.bags).map(k=>opt(k,bagName(k),s.bagCycle)).join('')+'</select></label>';
   h+='<label class="f">Difficulty<select data-ch="suDiff">'+['easy','standard','hard','expert'].map(k=>opt(k,k[0].toUpperCase()+k.slice(1),s.diff)).join('')+'</select></label>';
   h+='<button class="btn pri" style="flex:none;height:60px;font-size:18px" data-a="startGame">Set up the table</button></div>';
@@ -1117,10 +1173,11 @@ function shHelp(){
    +'<li><b>Back</b>: your phone’s back gesture closes whatever is open; at the main screen, swipe back twice to leave.</li>'
    +'<li><b>Sync</b>: sign in with Google once on each device. When two of your devices have the app open they link directly, and a move on one shows on the other almost at once. Press Save to store your games in your account; the app also saves when you leave it with unsaved changes. Each device stays on the game you opened on it. If you make moves on two devices at the same moment, both are kept and combined.</li>'
    +'<li><b>On a computer</b>: the map and your investigators are on the left, and the right-hand column shows the scenario, or the card you clicked with its actions. Use Layout in the top bar to choose which parts show. Hover over a card to see it full size.</li>'
+   +'<li><b>Decks</b>: import decks from ArkhamDB, look through them, and add, remove or upgrade cards. Pick one of them when you set up a game.</li>'
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
 }
-const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames,layout:shLayout,invs:shInvs,invc:shInvCard};
+const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames,layout:shLayout,invs:shInvs,invc:shInvCard,decks:shDecks,deck:shDeck,cardv:shCardV};
 
 /* ---------- render ---------- */
 function render(){
@@ -1136,7 +1193,7 @@ function render(){
   else if(WIDE()){main.innerHTML=scrDesk();nav.innerHTML='';drawMap();}
   else{main.innerHTML=({you:scrYou,map:scrMap,scn:scrScn,more:scrMore})[U.tab]();nav.innerHTML=navHTML();if(U.tab==='map')drawMap();}
   const top=U.sheets[U.sheets.length-1];
-  let sh=top&&(G||['help','ref','games'].includes(top.t))?SHEET[top.t](top):'';
+  let sh=top&&(G||['help','ref','games','decks','deck','cardv'].includes(top.t))?SHEET[top.t](top):'';
   if(top&&!sh){U.sheets.pop();return render();}
   fitLanes();fitHand();
   {const iv=$('.dinv');document.body.style.setProperty('--invh',(iv&&document.body.classList.contains('dk')?iv.offsetHeight:0)+'px');}
@@ -1247,7 +1304,7 @@ const ACT={
   tokReturn(){mut(returnToks);},
   bagAdj(d){mut(()=>{if(+d.d>0)G.bag.in.push(d.t);else{const i=G.bag.in.indexOf(d.t);if(i>=0)G.bag.in.splice(i,1);}});},
   suN(d){syncSetup();U.setup.n=+d.n;render();},
-  loadDeck(d){syncSetup();const i=+d.i,x=U.setup.decks[i],src=x.src;x.msg='Fetching…';x.ok=x.err=0;render();fetchDeck(src).then(data=>setDeck(i,()=>data,src),e=>setDeck(i,()=>{throw e;},src));},
+  loadDeck(d){syncSetup();const i=+d.i,x=U.setup.decks[i],src=x.src;x.msg='Fetching…';x.ok=x.err=0;render();fetchDeck(src).then(data=>{setDeck(i,()=>data,src);keepDeck(JSON.parse(JSON.stringify(data)),src,true);},e=>setDeck(i,()=>{throw e;},src));},
   startGame(){
     syncSetup();const s=U.setup,sc=cycleOf(s.cycle).sc.find(x=>x.id===s.scn),decks=s.decks.filter((d,i)=>i<s.n&&d.data).map(d=>d.data);
     if(!decks.length)return toast('Load a deck first');
@@ -1266,6 +1323,15 @@ const ACT={
   },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   games(){open({t:'games'});},
+  decks(){U.dkMsg='';open({t:'decks'});},
+  deckOpen(d){open({t:'deck',id:d.id});},
+  cardV(d){open({t:'cardv',code:d.code});},
+  deckImport(){const src=($('#dkSrc')||{}).value||'';U.dkMsg='Fetching…';render();fetchDeck(src).then(data=>{const id=keepDeck(data,src);U.dkMsg='Imported “'+S.decks[id].name+'”.';render();},e=>{U.dkMsg=e.message||'Could not read that deck.';render();});},
+  deckEdit(){const t=U.sheets[U.sheets.length-1],d=S.decks[t.id];t.edit=!t.edit;t.xp0=t.edit?deckXp(d.data):null;t.q='';render();},
+  deckQty(d){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;const n=Math.max(0,(+x.data.slots[d.code]||0)+(+d.d));if(n)x.data.slots[d.code]=n;else delete x.data.slots[d.code];decksChanged();render();},
+  deckAdd(d){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;x.data.slots[d.code]=(+x.data.slots[d.code]||0)+1;decksChanged();toast('Added '+card(d.code).n);render();},
+  deckDel(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x||!confirm('Delete the deck "'+x.name+'"? Games already set up with it are not affected.'))return;delete S.decks[t.id];U.sheets.pop();decksChanged();render();},
+  deckRe(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x||!x.src||!confirm('Fetch this deck again from its link? Changes you made here will be replaced.'))return;toast('Fetching…');fetchDeck(x.src).then(data=>{x.data=data;x.name=data.name||x.name;decksChanged();render();toast('Deck updated');},e=>toast(e.message||'Could not fetch the deck'));},
   resume(){U.home=false;U.sheets=[];render();},
   home(){U.home=true;U.sheets=[];U.pend=null;render();},
   invPick(){open({t:'invs'});},
@@ -1300,9 +1366,12 @@ const CH={
   suSetOff(t){syncSetup();U.setup.sets=U.setup.sets.filter(x=>x!==t.dataset.set);render();},
   suSetAdd(t){syncSetup();if(t.value)U.setup.sets.push(t.value);render();},
   suBagCy(t){U.setup.bagCycle=t.value;},suDiff(t){U.setup.diff=t.value;},
+  deckImportFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const data=slimDeck(JSON.parse(r.result)),id=keepDeck(data,'');U.dkMsg='Imported “'+S.decks[id].name+'”.';}catch(e){U.dkMsg=e.message||'That file could not be read as a deck.';}setTimeout(render,0);};r.readAsText(f);},
+  deckName(t){const x=S.decks[t.dataset.id],v=t.value.trim();if(!x||!v||x.name===v)return;x.name=v;decksChanged();setTimeout(render,0);},
+  suSaved(t){const i=+t.dataset.i,x=S.decks[t.value];if(!x)return;syncSetup();setDeck(i,()=>JSON.parse(JSON.stringify(x.data)),x.src||'');},
   deckFile(t){const i=+t.dataset.i,f=t.files[0];if(!f)return;syncSetup();const r=new FileReader();r.onload=()=>setDeck(i,()=>slimDeck(JSON.parse(r.result)),f.name);r.readAsText(f);},
   loadFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||s.v!==1||!s.game||!s.game.z)throw 0;U.home=false;save();G=s.game;if(!G.id||G.id==='legacy')G.id=gid();UNDO.length=0;U.sheets=[];U.tab='you';touch();save();render();toast('Save loaded');}catch(e){toast('That file is not a Pocket save');}};r.readAsText(f);},
-  guideUrl(t){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('The link needs to start with https://');return;}if((S.guides[t.dataset.k]||'')===v)return;S.guides[t.dataset.k]=v;S.gts=NOW();S.ts=NOW();p2pSend({k:'gd',m:S.guides,ts:S.gts});save();setTimeout(render,0);schedulePush();toast(v?'Booklet link saved':'Booklet link removed');},
+  guideUrl(t){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('The link needs to start with https://');return;}if((S.guides[t.dataset.k]||'')===v)return;S.guides[t.dataset.k]=v;S.gts=NOW();S.ts=NOW();p2pSend({k:'gd',m:S.guides,d:S.decks,ts:S.gts});save();setTimeout(render,0);schedulePush();toast(v?'Booklet link saved':'Booklet link removed');},
   imgSrc(t){S.settings.img=t.value;for(const k in IMG)delete IMG[k];save();render();},
   symVal(t){mut(()=>{G.sym[t.dataset.t].m=+t.value||0;});},
   symKind(t){mut(()=>{G.sym[t.dataset.t].k=t.value;});}
@@ -1339,6 +1408,7 @@ document.addEventListener('keyup',e=>{if(spaceUsed&&(e.key===' '||e.code==='Spac
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click();}});
 document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&CH[t.dataset.ch];if(f)f(t);});
 document.addEventListener('input',e=>{if(e.target.id==='locQ'){const s=U.sheets[U.sheets.length-1];if(s)s.q=e.target.value;$('#locR').innerHTML=locResults(e.target.value.trim().toLowerCase());}
+  if(e.target.id==='dkQ'){const s=U.sheets[U.sheets.length-1];if(s)s.q=e.target.value;$('#dkR').innerHTML=deckResults(e.target.value);}
   if(e.target.id==='addQ'){const s=U.sheets[U.sheets.length-1];if(s)s.q=e.target.value;$('#addR').innerHTML=addResults(e.target.value);}});
 const HOV=document.createElement('div');HOV.id='hov';document.body.appendChild(HOV);let hovId=null;
 function hideHov(){if(hovId!==null){hovId=null;HOV.style.display='none';}}
@@ -1417,7 +1487,7 @@ async function cloudPull(){
 async function cloudPush(){
   stash();const lib=JSON.stringify(S.lib);
   if(lib.length>900000)throw new Error('there are too many saved games to sync. Delete some under Games.');
-  await cloudReq('PATCH',JSON.stringify({fields:{ts:{integerValue:String(S.ts||0)},cur:{stringValue:G?G.id:''},lib:{stringValue:lib},del:{stringValue:JSON.stringify(S.del)},guides:{stringValue:JSON.stringify({m:S.guides,ts:S.gts||0})}}}),'?'+['ts','cur','lib','del','guides'].map(f=>'updateMask.fieldPaths='+f).join('&'));
+  await cloudReq('PATCH',JSON.stringify({fields:{ts:{integerValue:String(S.ts||0)},cur:{stringValue:G?G.id:''},lib:{stringValue:lib},del:{stringValue:JSON.stringify(S.del)},guides:{stringValue:JSON.stringify({m:S.guides,d:S.decks,ts:S.gts||0})}}}),'?'+['ts','cur','lib','del','guides'].map(f=>'updateMask.fieldPaths='+f).join('&'));
 }
 const clock=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 /* When two devices change the same game before either has seen the other's move, both sets of moves are kept:
@@ -1498,7 +1568,7 @@ async function cloudCheck(manual,quiet,push){
       if(G&&!S.lib[G.id]){G=null;resumed=true;}
       else if(G&&S.lib[G.id].game!==G){G=S.lib[G.id].game;resumed=true;}
       const rg=remote.guides&&remote.guides.ts||0;
-      if(rg>(S.gts||0)){S.guides=remote.guides.m||{};S.gts=rg;}else if((S.gts||0)>rg)need=true;
+      if(rg>(S.gts||0)){S.guides=remote.guides.m||{};if(remote.guides.d)S.decks=remote.guides.d;S.gts=rg;took=true;}else if((S.gts||0)>rg)need=true;
       const lt=S.ts||0;
       if(remote.ts>lt){if(!G&&remote.cur&&S.lib[remote.cur]){G=S.lib[remote.cur].game;resumed=true;}S.ts=remote.ts;}
       else if(lt>remote.ts)need=true;
@@ -1603,7 +1673,7 @@ function p2pBroadcast(only){
 function p2pMsg(from,m){
   if(m.k==='ck')return void cloudCheck(false,true);
   if(m.k==='del'){if(!(S.del[m.id]>=m.ts))S.del[m.id]=m.ts;if(S.lib[m.id]&&S.del[m.id]>=S.lib[m.id].ts){delete S.lib[m.id];if(G&&G.id===m.id){G=null;UNDO.length=0;U.sheets=[];}if(m.ts>(S.ts||0))S.ts=m.ts;save();render();}return;}
-  if(m.k==='gd'){if(m.ts>(S.gts||0)){S.guides=m.m||{};S.gts=m.ts;save();}return;}
+  if(m.k==='gd'){if(m.ts>(S.gts||0)){S.guides=m.m||{};if(m.d)S.decks=m.d;S.gts=m.ts;if(m.ts>(S.ts||0))S.ts=m.ts;save();render();}return;}
   if(m.k==='ack'){const t=P2P.sent[m.id];if(t&&t.ts===m.ts)S.base[m.id]=t;return;}
   if(m.k!=='g'||!m.e)return;
   stash();const was=G&&G.id,w=absorb(m.e);let changed=w==='took'||w==='merged';
@@ -1639,7 +1709,7 @@ guard();
 addEventListener('resize',()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render();});
 if(G&&!G.z){G=null;}
 if(!S.last.decks)S.last.decks=[];
-if(!S.lib)S.lib={};if(!S.del)S.del={};if(!S.base)S.base={};if(!S.guides)S.guides={};
+if(!S.lib)S.lib={};if(!S.del)S.del={};if(!S.base)S.base={};if(!S.decks)S.decks={};if(!S.guides)S.guides={};
 if(G&&G.id&&S.lib[G.id])S.lib[G.id].game=G;
 if(!S.settings.gh)S.settings.gh=null;
 if(G&&G.bag.sealed&&G.bag.sealed.length){G.bag.sealed.forEach(t=>G.bag.in.push(t));G.bag.sealed=[];}
