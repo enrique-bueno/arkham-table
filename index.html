@@ -812,12 +812,24 @@ function shInvs(){
 /* ---------- decks ---------- */
 const deckCount=d=>Object.values(d.slots).reduce((a,b)=>a+(+b||0),0);
 const deckXp=d=>Object.keys(d.slots).reduce((a,k)=>a+(card(k).x||0)*(+d.slots[k]||0),0);
+const deckSig=d=>JSON.stringify(canon({i:d.investigator_code,s:d.slots}));
+/* look at the deck's link again; if the version there is not the one last fetched, take it */
+async function refreshDeck(id){
+  const x=S.decks[id];if(!x||!x.src)return 'none';
+  let data;try{data=await fetchDeck(x.src);}catch(e){return 'offline';}
+  if(!S.decks[id])return 'none';
+  const sig=deckSig(data);
+  if(x.orig===sig)return 'same';
+  const differs=deckSig(x.data)!==sig;x.orig=sig;
+  if(!differs){save();return 'same';}
+  x.data=data;if(data.name)x.name=data.name;decksChanged();return 'updated';
+}
 function decksChanged(){S.gts=NOW();S.ts=NOW();p2pSend({k:'gd',m:S.guides,d:S.decks,ts:S.gts});save();setTimeout(markSave,0);}
 function keepDeck(data,src,noUpdate){
   src=/^[{[]/.test((src||'').trim())?'':(src||'').trim();
   let id=Object.keys(S.decks).find(k=>src&&S.decks[k].src===src)||Object.keys(S.decks).find(k=>S.decks[k].data.investigator_code===data.investigator_code&&jeq(S.decks[k].data.slots,data.slots));
   if(id){if(noUpdate||jeq(S.decks[id].data,data))return id;S.decks[id].data=data;S.decks[id].name=data.name||S.decks[id].name;}
-  else{id=gid();S.decks[id]={id,name:data.name||'Deck',src,data,made:Date.now()};}
+  else{id=gid();S.decks[id]={id,name:data.name||'Deck',src,data,made:Date.now()};if(src)S.decks[id].orig=deckSig(data);}
   decksChanged();return id;
 }
 const deckLine=k=>{const d=S.decks[k],iv=card(d.data.investigator_code),xp=deckXp(d.data);return esc(iv.n||'Investigator')+' · '+deckCount(d.data)+' cards'+(xp?' · '+xp+' XP':'');};
@@ -961,7 +973,10 @@ async function fetchDeck(src){
   else throw new Error('Not a link I recognise.');
   let last='';
   for(const u of urls){
-    try{const r=await fetch(u);if(!r.ok){last='The site answered '+r.status+'.';continue;}return slimDeck(await r.json());}
+    try{const r=await fetch(u,{cache:'no-store'});if(!r.ok){last='The site answered '+r.status+'.';continue;}
+      let j=await r.json();
+      for(let n=0;n<30&&j&&j.next_deck&&/arkhamdb\.com\/api\/public\/deck\//.test(u);n++){const r2=await fetch('https://arkhamdb.com/api/public/deck/'+j.next_deck,{cache:'no-store'});if(!r2.ok)break;j=await r2.json();}
+      return slimDeck(j);}
     catch(e){last='The request was blocked or you are offline.';}
   }
   throw new Error('Could not fetch that deck. '+last+' Export it as JSON and use “From file”.');
@@ -1324,14 +1339,14 @@ const ACT={
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   games(){open({t:'games'});},
   decks(){U.dkMsg='';open({t:'decks'});},
-  deckOpen(d){open({t:'deck',id:d.id});},
+  deckOpen(d){open({t:'deck',id:d.id});const x=S.decks[d.id];if(x&&x.src)refreshDeck(d.id).then(w=>{if(w==='updated'){toast('“'+S.decks[d.id].name+'” was updated from its link');render();}});},
   cardV(d){open({t:'cardv',code:d.code});},
   deckImport(){const src=($('#dkSrc')||{}).value||'';U.dkMsg='Fetching…';render();fetchDeck(src).then(data=>{const id=keepDeck(data,src);U.dkMsg='Imported “'+S.decks[id].name+'”.';render();},e=>{U.dkMsg=e.message||'Could not read that deck.';render();});},
   deckEdit(){const t=U.sheets[U.sheets.length-1],d=S.decks[t.id];t.edit=!t.edit;t.xp0=t.edit?deckXp(d.data):null;t.q='';render();},
   deckQty(d){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;const n=Math.max(0,(+x.data.slots[d.code]||0)+(+d.d));if(n)x.data.slots[d.code]=n;else delete x.data.slots[d.code];decksChanged();render();},
   deckAdd(d){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;x.data.slots[d.code]=(+x.data.slots[d.code]||0)+1;decksChanged();toast('Added '+card(d.code).n);render();},
   deckDel(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x||!confirm('Delete the deck "'+x.name+'"? Games already set up with it are not affected.'))return;delete S.decks[t.id];U.sheets.pop();decksChanged();render();},
-  deckRe(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x||!x.src||!confirm('Fetch this deck again from its link? Changes you made here will be replaced.'))return;toast('Fetching…');fetchDeck(x.src).then(data=>{x.data=data;x.name=data.name||x.name;decksChanged();render();toast('Deck updated');},e=>toast(e.message||'Could not fetch the deck'));},
+  deckRe(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x||!x.src||!confirm('Fetch this deck again from its link? Changes you made here will be replaced.'))return;toast('Fetching…');fetchDeck(x.src).then(data=>{x.data=data;x.orig=deckSig(data);x.name=data.name||x.name;decksChanged();render();toast('Deck updated');},e=>toast(e.message||'Could not fetch the deck'));},
   resume(){U.home=false;U.sheets=[];render();},
   home(){U.home=true;U.sheets=[];U.pend=null;render();},
   invPick(){open({t:'invs'});},
@@ -1368,7 +1383,10 @@ const CH={
   suBagCy(t){U.setup.bagCycle=t.value;},suDiff(t){U.setup.diff=t.value;},
   deckImportFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const data=slimDeck(JSON.parse(r.result)),id=keepDeck(data,'');U.dkMsg='Imported “'+S.decks[id].name+'”.';}catch(e){U.dkMsg=e.message||'That file could not be read as a deck.';}setTimeout(render,0);};r.readAsText(f);},
   deckName(t){const x=S.decks[t.dataset.id],v=t.value.trim();if(!x||!v||x.name===v)return;x.name=v;decksChanged();setTimeout(render,0);},
-  suSaved(t){const i=+t.dataset.i,x=S.decks[t.value];if(!x)return;syncSetup();setDeck(i,()=>JSON.parse(JSON.stringify(x.data)),x.src||'');},
+  suSaved(t){const i=+t.dataset.i,id=t.value,x=S.decks[id];if(!x)return;syncSetup();
+    const use=note=>{setDeck(i,()=>JSON.parse(JSON.stringify(S.decks[id].data)),x.src||'');if(note&&U.setup){U.setup.decks[i].msg+=note;render();}};
+    use(x.src?' Checking its link for changes…':'');
+    if(x.src)refreshDeck(id).then(w=>{if(!U.setup||!S.decks[id])return;syncSetup();use(w==='updated'?' Updated from its link.':w==='same'?' Up to date with its link.':w==='offline'?' Could not reach its link, so this is the saved copy.':'');});},
   deckFile(t){const i=+t.dataset.i,f=t.files[0];if(!f)return;syncSetup();const r=new FileReader();r.onload=()=>setDeck(i,()=>slimDeck(JSON.parse(r.result)),f.name);r.readAsText(f);},
   loadFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||s.v!==1||!s.game||!s.game.z)throw 0;U.home=false;save();G=s.game;if(!G.id||G.id==='legacy')G.id=gid();UNDO.length=0;U.sheets=[];U.tab='you';touch();save();render();toast('Save loaded');}catch(e){toast('That file is not a Pocket save');}};r.readAsText(f);},
   guideUrl(t){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('The link needs to start with https://');return;}if((S.guides[t.dataset.k]||'')===v)return;S.guides[t.dataset.k]=v;S.gts=NOW();S.ts=NOW();p2pSend({k:'gd',m:S.guides,d:S.decks,ts:S.gts});save();setTimeout(render,0);schedulePush();toast(v?'Booklet link saved':'Booklet link removed');},
