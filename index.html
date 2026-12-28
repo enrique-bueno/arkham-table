@@ -840,7 +840,7 @@ function scrMore(){
 function syncHTML(){
   let h='<div class="sec" style="padding:10px 0 0">Account and sync</div>';
   if(!HOSTED)return h+'<p class="msg" style="margin:0">Sign-in and sync work on the hosted app. This copy keeps its game on this device only.</p>';
-  if(AUTH.user)return h+'<p class="msg" style="margin:0">Signed in as '+esc(AUTH.user.email)+'. '+esc(U.ghMsg||'The game saves to your account a few seconds after each change.')+'</p><div class="row"><button class="btn pri" data-a="cloudSync">Sync now</button><button class="btn" data-a="signOut">Sign out</button></div>';
+  if(AUTH.user)return h+'<p class="msg" style="margin:0">Signed in as '+esc(AUTH.user.email)+'. '+(p2pOpen()?'Linked directly to '+p2pOpen()+(p2pOpen()===1?' other device':' other devices')+': moves go straight across. ':P2P.others?'Another device has the app open; moves go through your account. ':'')+esc(U.ghMsg||'The game saves to your account a few seconds after each change.')+'</p><div class="row"><button class="btn pri" data-a="cloudSync">Sync now</button><button class="btn" data-a="signOut">Sign out</button></div>';
   return h+'<p class="msg" style="margin:0">'+esc(U.authMsg||'Not connected right now. The game is kept on this device and syncs when you are back online.')+'</p>'+(AUTH.ready?'<button class="btn pri" data-a="signIn">Sign in with Google</button>':'');
 }
 const when=t=>new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -1114,7 +1114,7 @@ function shHelp(){
    +'<li><b>Edit</b> on the investigator screen lets you reorder cards in the play and threat areas with the arrows.</li>'
    +'<li><b>Scenario</b> holds the chaos bag, the scenario reference card, the agenda and act, doom and the piles. Doom reads as agenda(total), so 3(6) is three on the agenda and six altogether.</li>'
    +'<li><b>Back</b>: your phone’s back gesture closes whatever is open; at the main screen, swipe back twice to leave.</li>'
-   +'<li><b>Sync</b>: sign in with Google once on each device. Each move saves to your account within about a second, and any other device that has the app open follows within a few seconds. If you make moves on two devices at the same moment, both are kept and combined.</li>'
+   +'<li><b>Sync</b>: sign in with Google once on each device. When two of your devices have the app open they link directly, and a move on one shows on the other almost at once. Your account keeps the saved copy. If you make moves on two devices at the same moment, both are kept and combined.</li>'
    +'<li><b>On a computer</b>: the map and your investigators are on the left, and the right-hand column shows the scenario, or the card you clicked with its actions. Use Layout in the top bar to choose which parts show. Hover over a card to see it full size.</li>'
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
@@ -1381,7 +1381,7 @@ async function authInit(){
       AUTH.ready=true;
       if(u&&!OWNERS.includes(u.email)){U.authMsg='This table is private. '+u.email+' is not its owner.';AUTH.user=null;S.settings.own=false;save();firebase.auth().signOut();return render();}
       AUTH.user=u||null;S.settings.own=!!u;save();
-      if(u){U.authMsg='';cloudCheck();}
+      if(u){U.authMsg='';cloudCheck().then(p2pStart);}
       render();
     });
   }catch(e){AUTH.ready=true;U.authMsg=BACK.tok?'Could not finish signing in. Check your connection and press the button again.':'';render();}
@@ -1392,9 +1392,10 @@ function scrGate(){
     +(U.authMsg?'<p>'+esc(U.authMsg)+'</p>':'')+'</div>';
 }
 const docURL=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents/saves/main';
-async function cloudReq(method,body){
+let IDTOK='';
+async function cloudReq(method,body,q){
   const t=await AUTH.user.getIdToken();
-  const r=await fetch(docURL(),{method,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body,cache:'no-store'});
+  IDTOK=t;const r=await fetch(docURL()+(q||''),{method,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},body,cache:'no-store'});
   if(r.status===404)return null;
   if(r.status===403)throw new Error('the save service refused this account.');
   if(!r.ok)throw new Error('the save service answered '+r.status+'.');
@@ -1412,12 +1413,33 @@ async function cloudPull(){
 async function cloudPush(){
   stash();const lib=JSON.stringify(S.lib);
   if(lib.length>900000)throw new Error('there are too many saved games to sync. Delete some under Games.');
-  await cloudReq('PATCH',JSON.stringify({fields:{ts:{integerValue:String(S.ts||0)},cur:{stringValue:G?G.id:''},lib:{stringValue:lib},del:{stringValue:JSON.stringify(S.del)},guides:{stringValue:JSON.stringify({m:S.guides,ts:S.gts||0})}}}));
+  await cloudReq('PATCH',JSON.stringify({fields:{ts:{integerValue:String(S.ts||0)},cur:{stringValue:G?G.id:''},lib:{stringValue:lib},del:{stringValue:JSON.stringify(S.del)},guides:{stringValue:JSON.stringify({m:S.guides,ts:S.gts||0})}}}),'?'+['ts','cur','lib','del','guides'].map(f=>'updateMask.fieldPaths='+f).join('&'));
 }
 const clock=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 /* When two devices change the same game before either has seen the other's move, both sets of moves are kept:
    whatever this device changed since the last sync is re-applied on top of the other device's version. */
-const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x==='object'?Object.keys(x).sort().reduce((o,k)=>{if(x[k]!==undefined)o[k]=canon(x[k]);return o;},{}):x;
+const jeq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b));
+/* take in one game as another device or the account holds it. Returns what happened:
+   same, took (theirs replaced ours), stale (theirs is old), ahead (ours already has it), merged (both kept). */
+function absorb(e){
+  if(!e||!e.game||!e.game.z)return 'stale';
+  const id=e.id;if(S.del[id]>=e.ts)return 'stale';
+  const l=S.lib[id],b=S.base[id],keep=()=>{S.base[id]={ts:e.ts,s:JSON.stringify(e.game)};};
+  if(!l){S.lib[id]=e;keep();return 'took';}
+  if(e.ts===l.ts){keep();return 'same';}
+  if(!b){if(e.ts>l.ts){S.lib[id]=e;keep();return 'took';}return 'ahead';}
+  if(e.ts<=b.ts)return l.ts===b.ts?'stale':'ahead';
+  if(l.ts===b.ts){S.lib[id]=e;keep();return 'took';}
+  let m=null;try{m=mergeGame(JSON.parse(b.s),l.game,e.game);}catch(x){m=null;}
+  if(!m){if(e.ts>l.ts){S.lib[id]=e;keep();return 'took';}return 'ahead';}
+  const bare=g=>{const o=Object.assign({},g);delete o.ts;return JSON.stringify(canon(o));},bm=bare(m);
+  if(bm===bare(e.game)){S.lib[id]=e;keep();return 'took';}
+  keep();
+  if(bm===bare(l.game))return 'ahead';
+  m.ts=Math.max(Date.now(),e.ts+1,l.ts+1);S.lib[id]={id,name:gameName(m),ts:m.ts,game:m};if(m.ts>(S.ts||0))S.ts=m.ts;
+  return 'merged';
+}
 function m3(b,l,r,key){
   if(jeq(l,b))return r;if(jeq(r,b))return l;
   const o=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -1466,17 +1488,7 @@ async function cloudCheck(manual,quiet){
     if(remote){
       for(const id in remote.del)if(!(S.del[id]>=remote.del[id])){S.del[id]=remote.del[id];took=true;}
       for(const id in S.del)if(!(remote.del[id]>=S.del[id]))need=true;
-      for(const id in remote.lib){
-        const e=remote.lib[id];if(S.del[id]>=e.ts)continue;
-        const l=S.lib[id],b=S.base[id];
-        if(!l){S.lib[id]=e;took=true;continue;}
-        if(e.ts===l.ts)continue;
-        if(b&&l.ts!==b.ts&&e.ts!==b.ts){
-          let m=null;try{m=mergeGame(JSON.parse(b.s),l.game,e.game);}catch(x){m=null;}
-          if(m){m.ts=Math.max(Date.now(),e.ts+1,l.ts+1);S.lib[id]={id,name:gameName(m),ts:m.ts,game:m};if(m.ts>(S.ts||0))S.ts=m.ts;took=true;mixed=true;continue;}
-        }
-        if(b?(e.ts>b.ts&&l.ts===b.ts)||(e.ts>l.ts&&l.ts!==b.ts):e.ts>l.ts){S.lib[id]=e;took=true;}
-      }
+      for(const id in remote.lib){const w=absorb(remote.lib[id]);if(w==='took'||w==='merged')took=true;if(w==='merged')mixed=true;}
       for(const id in S.lib){const l=S.lib[id];if(S.del[id]>=l.ts){delete S.lib[id];took=true;continue;}const e=remote.lib[id];if(!e||l.ts>e.ts)need=true;}
       if(G&&!S.lib[G.id]){G=null;resumed=true;}
       else if(G&&S.lib[G.id].game!==G){G=S.lib[G.id].game;resumed=true;}
@@ -1489,8 +1501,8 @@ async function cloudCheck(manual,quiet){
     }
     save();
     const snap={};for(const id in S.lib)snap[id]={ts:S.lib[id].ts,s:JSON.stringify(S.lib[id].game)};
-    if(need&&(G||Object.keys(S.lib).length||Object.keys(S.del).length)){await cloudPush();RTS=S.ts||0;}
-    S.base=snap;try{save();}catch(x){}
+    if(need&&(G||Object.keys(S.lib).length||Object.keys(S.del).length)){await cloudPush();RTS=S.ts||0;S.base=snap;p2pSend({k:'ck'});}
+    try{save();}catch(x){}
     if(took)HOT=Date.now();
     if(mixed)toast('Moves from both devices were combined');
     if(resumed||took||manual)show=true;
@@ -1503,15 +1515,104 @@ async function cloudCheck(manual,quiet){
 async function cloudPeek(){
   if(!AUTH.user||U.ghBusy||document.hidden||RTS===null)return;
   try{
-    const t=await AUTH.user.getIdToken(),r=await fetch(docURL()+'?mask.fieldPaths=ts',{headers:{'Authorization':'Bearer '+t},cache:'no-store'});
-    if(!r.ok)return;const j=await r.json(),ts=+(j.fields&&j.fields.ts&&j.fields.ts.integerValue)||0;
+    const t=await AUTH.user.getIdToken();IDTOK=t;
+    const r=await fetch(docURL()+'?mask.fieldPaths=ts&mask.fieldPaths=rtc',{headers:{'Authorization':'Bearer '+t},cache:'no-store'});
+    if(!r.ok)return;const j=await r.json(),f=j.fields||{},ts=+(f.ts&&f.ts.integerValue)||0;
+    p2pSignal(f.rtc&&f.rtc.mapValue&&f.rtc.mapValue.fields||{});
     if(ts!==RTS&&!U.ghBusy)cloudCheck(false,true);
   }catch(e){}
 }
-(function peekLoop(){cloudPeek().then(()=>setTimeout(peekLoop,Date.now()-HOT<120000?1000:3000));})();
+function peekWait(){
+  if(!P2P.ok)return Date.now()-HOT<120000?1000:3000;
+  const n=P2P.others,open=p2pOpen();
+  if(!n)return 5000;                       /* no other device has the app open */
+  if(open>=n)return 15000;                 /* all linked directly: the account is only a backup now */
+  return P2P.gaveUp?(Date.now()-HOT<120000?1000:3000):1000;   /* still linking, or a direct link is not possible */
+}
+(function peekLoop(){cloudPeek().then(()=>setTimeout(peekLoop,peekWait()));})();
+/* ---------- direct link between your own devices (WebRTC). The account record is used only to introduce them. ---------- */
+const DEV='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const P2P={ok:typeof RTCPeerConnection==='function',me:null,peers:{},others:0,gaveUp:false,sent:{},last:0};
+const p2pOpen=()=>Object.values(P2P.peers).filter(x=>x.state==='open').length;
+function p2pSend(o,only){let n=0;const m=JSON.stringify(o);if(m.length>200000)return 0;for(const id in P2P.peers){const x=P2P.peers[id];if(x.state==='open'&&(!only||only===id)){try{x.dc.send(m);n++;}catch(e){}}}return n;}
+async function p2pWrite(del){
+  if(!AUTH.user||!P2P.ok)return;
+  try{const body=del?{fields:{}}:{fields:{rtc:{mapValue:{fields:{[DEV]:{stringValue:JSON.stringify(P2P.me)}}}}}};
+    await cloudReq('PATCH',JSON.stringify(body),'?updateMask.fieldPaths=rtc.'+(del||DEV));P2P.last=Date.now();}catch(e){}
+}
+function p2pStart(){if(!P2P.ok||P2P.me)return;P2P.me={t:Date.now(),o:{},a:{}};p2pWrite();}
+setInterval(()=>{if(P2P.me&&AUTH.user&&!document.hidden&&Date.now()-P2P.last>55000){P2P.me.t=Date.now();p2pWrite();}},15000);
+const waitIce=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();const t=setTimeout(ok,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);ok();}});});
+function p2pDrop(id,quiet){
+  const x=P2P.peers[id];if(!x)return;const was=x.state;x.state='closed';
+  try{x.dc&&x.dc.close();}catch(e){}try{x.pc.close();}catch(e){}
+  if(P2P.me){delete P2P.me.o[id];delete P2P.me.a[id];if(!quiet){P2P.me.t=Date.now();p2pWrite();}}
+  if(was==='open'){U.ghMsg='';HOT=Date.now();}
+}
+function p2pWire(dc,id,x){
+  x.dc=dc;
+  dc.onopen=()=>{x.state='open';x.tries=0;P2P.gaveUp=false;HOT=Date.now();p2pBroadcast(id);toast('Linked directly to your other device');};
+  dc.onclose=()=>{if(P2P.peers[id]===x&&x.state!=='closed')p2pDrop(id);};
+  dc.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}p2pMsg(id,m);};
+  x.pc.onconnectionstatechange=()=>{const st=x.pc.connectionState;if((st==='failed'||st==='closed'||st==='disconnected')&&P2P.peers[id]===x&&x.state!=='closed')p2pDrop(id);};
+}
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+async function p2pOffer(id,tries){
+  const x={pc:new RTCPeerConnection(ICE),n:gid(),state:'offering',t0:Date.now(),tries:(tries||0)+1};P2P.peers[id]=x;
+  try{p2pWire(x.pc.createDataChannel('game'),id,x);await x.pc.setLocalDescription(await x.pc.createOffer());await waitIce(x.pc);
+    if(P2P.peers[id]!==x)return;P2P.me.o[id]={sdp:x.pc.localDescription.sdp,n:x.n};x.state='offered';await p2pWrite();}catch(e){x.state='closed';}
+}
+async function p2pAnswer(id,o){
+  const x={pc:new RTCPeerConnection(ICE),n:o.n,state:'answering',t0:Date.now(),tries:0};P2P.peers[id]=x;
+  try{x.pc.ondatachannel=ev=>p2pWire(ev.channel,id,x);x.pc.onconnectionstatechange=()=>{const st=x.pc.connectionState;if((st==='failed'||st==='closed')&&P2P.peers[id]===x&&x.state!=='closed')p2pDrop(id);};
+    await x.pc.setRemoteDescription({type:'offer',sdp:o.sdp});await x.pc.setLocalDescription(await x.pc.createAnswer());await waitIce(x.pc);
+    if(P2P.peers[id]!==x)return;P2P.me.a[id]={sdp:x.pc.localDescription.sdp,n:o.n};x.state='answered';await p2pWrite();}catch(e){x.state='closed';}
+}
+function p2pSignal(map){
+  if(!P2P.ok||!P2P.me)return;
+  let others=0,stuck=0;const now=Date.now();
+  for(const id in map){
+    if(id===DEV)continue;let en;try{en=JSON.parse(map[id].stringValue);}catch(e){continue;}
+    if(now-en.t>150000){if(now-en.t>600000)p2pWrite(id);continue;}      /* that device has gone; tidy up very old entries */
+    others++;const x=P2P.peers[id];
+    if(DEV<id){
+      if(!x||(x.state!=='open'&&x.state!=='offering'&&now-x.t0>20000)){if(x&&x.tries>=4){stuck++;continue;}if(x)p2pDrop(id,true);p2pOffer(id,x?x.tries:0);}
+      else if(x.state==='offered'&&en.a&&en.a[DEV]&&en.a[DEV].n===x.n){x.state='linking';x.pc.setRemoteDescription({type:'answer',sdp:en.a[DEV].sdp}).catch(()=>{x.state='closed';});}
+    }else{
+      const o=en.o&&en.o[DEV];if(o&&(!x||x.n!==o.n)){if(x)p2pDrop(id,true);p2pAnswer(id,o);}
+      else if(x&&x.state!=='open'&&now-x.t0>40000)stuck++;
+    }
+  }
+  for(const id in P2P.peers)if(!map[id]&&P2P.peers[id].state!=='open'){p2pDrop(id,true);delete P2P.peers[id];}
+  P2P.others=others;P2P.gaveUp=others>0&&stuck>=others-p2pOpen()&&stuck>0;
+}
+/* send the game in play straight to the linked devices */
+function p2pBroadcast(only){
+  if(!G||!p2pOpen())return;stash();const e=S.lib[G.id];
+  P2P.sent[e.id]={ts:e.ts,s:JSON.stringify(e.game)};p2pSend({k:'g',e,sts:S.ts||0},only);
+}
+function p2pMsg(from,m){
+  if(m.k==='ck')return void cloudCheck(false,true);
+  if(m.k==='ack'){const t=P2P.sent[m.id];if(t&&t.ts===m.ts)S.base[m.id]=t;return;}
+  if(m.k!=='g'||!m.e)return;
+  stash();const was=G&&G.id,w=absorb(m.e);let changed=w==='took'||w==='merged';
+  if(G&&S.lib[G.id]&&S.lib[G.id].game!==G)G=S.lib[G.id].game;
+  if(m.sts>(S.ts||0)){if(m.e.id!==(G&&G.id)&&S.lib[m.e.id]){G=S.lib[m.e.id].game;changed=true;}S.ts=m.sts;}
+  if(changed){HOT=Date.now();UNDO.length=0;U.pend=null;if((G&&G.id)!==was){U.sheets=[];U.setup=null;U.sel=null;}}
+  save();
+  if(w==='took'||w==='same')p2pSend({k:'ack',id:m.e.id,ts:m.e.ts},from);
+  else if(w==='merged'||w==='ahead'){p2pBroadcast();schedulePush();if(w==='merged')toast('Moves from both devices were combined');}
+  if(changed)render();
+}
+addEventListener('pagehide',()=>{
+  for(const id in P2P.peers)try{P2P.peers[id].pc.close();}catch(e){}
+  if(P2P.me&&IDTOK)try{fetch(docURL()+'?updateMask.fieldPaths=rtc.'+DEV,{method:'PATCH',keepalive:true,headers:{'Authorization':'Bearer '+IDTOK,'Content-Type':'application/json'},body:'{"fields":{}}'});}catch(e){}
+});
 function schedulePush(){
+  clearTimeout(schedulePush.p);schedulePush.p=setTimeout(p2pBroadcast,30);
   clearTimeout(schedulePush.t);
-  schedulePush.t=setTimeout(()=>{if(!AUTH.user)return;if(U.ghBusy)return schedulePush();cloudCheck(false,true);},200);
+  const linked=P2P.others>0&&p2pOpen()>=P2P.others;
+  schedulePush.t=setTimeout(()=>{if(!AUTH.user)return;if(U.ghBusy)return schedulePush();cloudCheck(false,true);},linked?3000:P2P.others?200:1500);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudCheck();});
 /* ---------- the phone's back gesture closes what is open ---------- */
