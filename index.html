@@ -103,6 +103,10 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .btn.pri{background:var(--brass);color:#20160a;font-weight:700}
 .btn.red{border-color:#e0766c;color:#ffc9c2}
 .btn.i0{border-color:#e3c27a}.btn.i1{border-color:#45c4b0}
+.av.i2{border-color:#e0766c;color:#e0766c}.av.i2.on{background:#6a211b;color:#fff}.dot.i2{border-color:#e0766c;background:#6a211b}.btn.i2{border-color:#e0766c}
+.av.i3{border-color:#b08ad6;color:#b08ad6}.av.i3.on{background:#44306a;color:#fff}.dot.i3{border-color:#b08ad6;background:#44306a}.btn.i3{border-color:#b08ad6}
+.av.i4{border-color:#8fd06a;color:#8fd06a}.av.i4.on{background:#2a4d1c;color:#fff}.dot.i4{border-color:#8fd06a;background:#2a4d1c}.btn.i4{border-color:#8fd06a}
+.av.i5{border-color:#f0a04a;color:#f0a04a}.av.i5.on{background:#6a3c10;color:#fff}.dot.i5{border-color:#f0a04a;background:#6a3c10}.btn.i5{border-color:#f0a04a}
 .btn:disabled{opacity:.4}
 .sheet{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;gap:8px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#2a1b11,#1c120b);height:100dvh}
 .sheet.low{background:#000a;justify-content:flex-end;padding:0}
@@ -210,27 +214,27 @@ a.btn{text-decoration:none}
 .dmap .panel .r1{flex:1;min-width:0}.dmap .panel .row{flex:0 0 420px}.dmap .panel .btn{height:44px}
 .dside{flex:none;width:380px;padding:8px;overflow-y:auto;border-left:2px solid var(--brass);background:#0002;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
 .dcol{display:flex;flex-direction:column;gap:8px}
-.dk .sheet{left:auto;right:0;top:52px;bottom:var(--invh,0px);width:380px;margin-left:0;height:auto;box-shadow:-8px 0 20px #0009;border-left:2px solid var(--brass);z-index:14}
+.dk .sheet{left:auto;right:0;top:52px;bottom:max(0px,min(var(--invh,0px),calc(100vh - 500px)));width:380px;margin-left:0;height:auto;box-shadow:-8px 0 20px #0009;border-left:2px solid var(--brass);z-index:14}
 .dk .sheet.low{background:linear-gradient(#2a1b11,#1c120b)}
 .ilanes{flex:1;min-width:0;display:flex}
-.dinv.stack{flex-direction:column}
+
 .dinv{flex:0 1 auto;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--brass) transparent}
 .dmid{min-height:190px}
 .dinv.stack .ipan{flex:none;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 .dinv.stack .ihd{grid-column:1/-1}
 .dinv.stack .ihand{height:auto!important;min-height:110px;border-top:0;border-left:1px solid var(--line)}
 .dinv.stack .ipan>.ihand:nth-child(2){grid-column:1/-1}
-.dinv.stack .ipan+.ipan{border-left:0;border-top:2px solid var(--brass)}
+
 .ilanes.r2>.lane{flex:1;display:flex;flex-direction:column;gap:6px;padding:6px 8px 6px 8px}
-.ilanes.r2 .pr1{overflow:hidden;padding:0}
+.ilanes.r2 .prow:not(.pr2){overflow:hidden;padding:0}
 .prow2{display:flex;gap:8px;min-width:0}
 .prow2 .pr2{flex:1 1 0;min-width:50%}
 .ibody .prow2 .lane.thr{flex:0 1 auto;max-width:50%;margin:0;padding:5px 0 1px 6px}
 .ilanes.r2+.x,.ibody.r2 .ban{align-self:flex-start}
 .dcol .draw{height:60px;font-size:26px}.dcol .drawn{min-height:96px}.dcol .btn{height:44px}.dcol .sec{padding:2px 0 0}
-.dinv{flex:none;display:flex;border-top:2px solid var(--brass);background:#0003}
+.dinv{flex:none;display:grid;border-top:2px solid var(--brass);background:#0003}
 .ipan{flex:1;min-width:0;display:flex;flex-direction:column}
-.ipan+.ipan{border-left:2px solid var(--brass)}
+.ipan{box-shadow:0 0 0 1px var(--brass)}
 .ihd{display:flex;align-items:center;gap:5px;padding:5px 8px;background:linear-gradient(#3a2618,#2a1b11);flex-wrap:wrap}
 .ihd .nm{font:700 20px/1 var(--serif);color:#e3c27a;margin-right:6px;white-space:nowrap}
 .ihd .av{width:36px;height:36px;display:flex;align-items:center;justify-content:center}
@@ -281,14 +285,17 @@ function card(code){let c=CARDS[code];if(c&&c.u){const o=CARDS[c.u];c=o?Object.a
 const isLand=c=>c.t==='c'||c.t==='g'||c.t==='i';
 const WIDE=()=>innerWidth>=1000;
 const COLW=()=>WIDE()?420:innerWidth;
-const UIDEF={map:1,agenda:1,bag:1,refc:1,piles:1,ban:1,thr:1,play:1,hand:1,inv0:1,inv1:1,size:'m',invs:'',rows:0};
-const INVS=()=>UI().invs||(innerWidth>=1500?'both':'one');
+const UIDEF={map:1,agenda:1,bag:1,refc:1,piles:1,ban:1,thr:1,play:1,hand:1,inv0:1,inv1:1,inv2:1,inv3:1,inv4:1,inv5:1,size:'m',invs:'',rows:0,cols:0};
+const NROWS=()=>{const u=UI();return Math.max(1,Math.min(6,u.nrows||(u.rows?2:1)));};
+const INVS=()=>UI().invs==='one'?'one':'grid';
+const SHOWN=()=>G?G.inv.map((v,k)=>v&&UI()['inv'+k]?k:-1).filter(k=>k>=0):[];
+const COLS=()=>{const u=UI(),n=Math.max(1,SHOWN().length);return Math.max(1,Math.min(n,u.cols||(u.invs==='stack'?1:Math.max(1,Math.floor(innerWidth/620)))));};
 const UI=()=>Object.assign({},UIDEF,S.settings.ui||{});
 const UISZ=()=>({s:.82,m:1,l:1.25}[UI().size]||1)*Math.max(.7,Math.min(1.1,innerHeight/1080));
-const ini=n=>n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const ini=n=>String(n||'').replace(/[^\p{L}\p{N} .-]/gu,'').split(/[ .-]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 
 /* ---------- state ---------- */
-function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},del:{},guides:{},gts:0,last:{decks:[null,null],n:1}};}
+function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},del:{},guides:{},gts:0,last:{decks:[null,null,null,null,null,null],n:1}};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(blank(),s);}catch(e){}return blank();}
 let S=load(),G=S.game;
 const UNDO=[];
@@ -444,7 +451,7 @@ function slimDeck(d){
   return {id:d.id,name:d.name||'Deck',investigator_code:String(d.investigator_code),slots:Array.isArray(d.slots)?{}:d.slots,meta:parseMeta(d.meta)};
 }
 function newGame(o){
-  const g={scn:o.scn,diff:o.diff,round:1,uid:1,ni:(o.decks||[]).filter(Boolean).length||1,active:0,doom:0,inv:[null,null],z:{},
+  const g={scn:o.scn,diff:o.diff,round:1,uid:1,ni:(o.decks||[]).filter(Boolean).length||1,active:0,doom:0,inv:[],z:{},
     bag:{in:o.bag.slice(),out:[],sealed:[],base:o.bag.slice()},sym:{},odds:{skill:3,diff:3}};
   const prev=G;G=g;
   ['enc','encd','agenda','act','vict','aside','rmv','drawn','locs','atloc','att','ref'].forEach(Z);
@@ -492,7 +499,7 @@ function newGame(o){
     shuffle(Z('deck'+i));
     if(o.hands)drawTo(i,5);
   });
-  if(!g.inv[0])g.active=1;
+  g.active=Math.max(0,g.inv.findIndex(Boolean));
   const sy=(D.sym[o.scn&&o.scn.id]||{})[(g.diff==='hard'||g.diff==='expert')?'h':'s']||{};
   const def={skull:-1,cultist:-2,tablet:-3,elder_thing:-4,elder_sign:1};
   for(const s of SYMS){const e=sy[s]||{};g.sym[s]={m:typeof e.m==='number'?e.m:def[s],k:e.f?'f':e.r?'r':'n'};}
@@ -556,7 +563,7 @@ function navHTML(){
 }
 function pendBtns(){
   let h='';
-  if(G.ni>1)G.inv.forEach((x,k)=>{if(x)h+='<button class="av i'+k+(k===G.active?' on':'')+'" style="width:40px;height:40px" data-a="inv" data-i="'+k+'" aria-label="Show '+esc(x.name)+'">'+esc(ini(x.name))+'</button>';});
+  if(G.ni>1&&!WIDE()&&G.ni<4)G.inv.forEach((x,k)=>{if(x)h+='<button class="av i'+k+(k===G.active?' on':'')+'" style="width:40px;height:40px" data-a="inv" data-i="'+k+'" aria-label="Show '+esc(x.name)+'">'+esc(ini(x.name))+'</button>';});
   if(WIDE())h+='<button class="btn" style="height:40px;padding:0 18px;background:#7ff0c0;border-color:#7ff0c0;color:#06241a;font-weight:700'+(U.pend.target==null&&!U.pend.tz?';opacity:.45':'')+'" data-a="confirm">Confirm</button>';
   return h+'<button class="x" style="width:40px;height:40px" data-a="pendCancel" aria-label="Cancel">✕</button>';
 }
@@ -577,10 +584,12 @@ function stepHTML(id,c,cls){
 function scrYou(){
   const i=G.active,v=G.inv[i];
   let h='<div class="top">';
-  G.inv.forEach((x,k)=>{if(x)h+='<button class="av i'+k+(k===i?' on':'')+'" data-a="inv" data-i="'+k+'" aria-label="'+esc(x.name)+(k===i?', active':'')+'">'+esc(ini(x.name))+'</button>';});
+  if(nInv()>2)h+='<button class="av i'+i+' on" data-a="invPick" aria-label="'+esc(v.name)+', active. Choose another investigator">'+esc(ini(v.name))+'</button><button class="plus" style="width:auto;padding:0 8px;font-size:13px" data-a="invPick">'+(G.inv.filter(Boolean).indexOf(v)+1)+'/'+nInv()+'</button>';
+  else G.inv.forEach((x,k)=>{if(x)h+='<button class="av i'+k+(k===i?' on':'')+'" data-a="inv" data-i="'+k+'" aria-label="'+esc(x.name)+(k===i?', active':'')+'">'+esc(ini(x.name))+'</button>';});
   h+='<span class="sp"></span>';
   const sm=v.actMax>4?' sm':'';
   for(let k=0;k<v.actMax;k++)h+='<button class="atok'+sm+(k<v.act?'':' used')+'" data-a="act" data-k="'+k+'" aria-label="Action '+(k+1)+(k<v.act?' available':' used')+'"></button>';
+  if(v.actMax>3)h+='<button class="plus" data-a="actSub" aria-label="Remove an extra action">−</button>';
   h+='<button class="plus" data-a="actAdd" aria-label="Add an extra action">+</button><button class="plus" data-a="actReset" aria-label="New turn: three actions and ready your cards">↺</button><span class="sp"></span><button class="plus" style="width:52px;font-size:14px'+(U.arr?';background:var(--brass);color:#20160a':'')+'" data-a="arr" aria-pressed="'+U.arr+'" aria-label="Change the order of your cards">Edit</button></div>';
   h+='<div class="stats">';
   for(const s of ['hl','sn','res','clu'])h+='<button data-a="stat" data-s="'+s+'" style="background:'+STAT[s][1]+'" aria-label="'+STAT[s][0]+'">'+ICON[s]+v[s]+(s==='hl'?'/'+v.hp:s==='sn'?'/'+v.sp:'')+'</button>';
@@ -601,7 +610,7 @@ function scrYou(){
   h+='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+i+'"><div class="sx" id="sx-thr">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr})).join('')+free.map(c=>tile(c,{cls:'thr free'})).join('')+'<button class="enct" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button>'+'</div></div>';
   const pl=Z('play'+i);
   h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+i+'"><div class="sx'+((S.settings.prow||'auto')==='two'||((S.settings.prow||'auto')==='auto'&&pl.length>3)?' g2':'')+'" id="sx-play">'+(pl.length?pl.map(c=>tile(c,{arr:U.arr})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';
-  h+='<div class="handbar"><div class="hrow"><button class="pri" data-a="draw">Draw · '+Z('deck'+i).length+'</button><button data-a="pile" data-z="disc'+i+'">Discard · '+Z('disc'+i).length+'</button><span class="sp"></span><button data-a="pile" data-z="deck'+i+'">Deck</button></div><div class="hand" id="sx-hand" data-a="zone" data-z="hand'+i+'">'
+  h+='<div class="handbar"><div class="hrow"><button class="pri" data-a="draw" data-z="deck'+i+'">Draw · '+Z('deck'+i).length+'</button><button data-a="pile" data-z="disc'+i+'">Discard · '+Z('disc'+i).length+'</button><span class="sp"></span><button data-a="pile" data-z="deck'+i+'">Deck</button></div><div class="hand" id="sx-hand" data-a="zone" data-z="hand'+i+'">'
     +Z('hand'+i).map(c=>{const f=face(c);return '<button class="hc" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
   return h;
 }
@@ -696,19 +705,20 @@ function scrScn(){
 }
 /* ---------- PC layout: map in the middle, scenario at the side, investigators along the bottom ---------- */
 function deskInv(k){
-  const v=G.inv[k],ui=UI(),z=UISZ(),tw=Math.round(140*z),thh=Math.round(118*z);
+  const v=G.inv[k],ui=UI(),nr=NROWS(),z=UISZ(),tw=Math.round(140*z),thh=Math.round(118*z);
   let h='<section class="ipan" data-inv="'+k+'" aria-label="'+esc(v.name)+'"><div class="ihd">';
   if(INVS()==='one'&&nInv()>1)G.inv.forEach((x,j)=>{if(x)h+='<button class="av i'+j+(j===k?' on':'')+'" data-a="inv" data-i="'+j+'" title="Show '+esc(x.name)+'" aria-label="Show '+esc(x.name)+'">'+esc(ini(x.name))+'</button>';});
   else h+='<span class="av i'+k+' on">'+esc(ini(v.name))+'</span>';
   h+='<span class="nm">'+esc(v.name)+'</span>';
   for(let a=0;a<v.actMax;a++)h+='<button class="atok'+(a<v.act?'':' used')+'" data-a="act" data-k="'+a+'" aria-label="Action '+(a+1)+(a<v.act?' available':' used')+'"></button>';
+  if(v.actMax>3)h+='<button class="plus" data-a="actSub" title="Remove an extra action" aria-label="Remove an extra action">−</button>';
   h+='<button class="plus" data-a="actAdd" title="Add an extra action" aria-label="Add an extra action">+</button><button class="plus" data-a="actReset" title="New turn: three actions and ready your cards" aria-label="New turn: three actions and ready your cards">↺</button>'
-    +'<button class="plus" style="width:auto;padding:0 10px;font-size:13px'+(U.arr?';background:var(--brass);color:#20160a':'')+'" data-a="arr" aria-pressed="'+U.arr+'">Reorder</button><button class="plus" style="width:auto;padding:0 10px;font-size:13px'+(ui.rows?';background:var(--brass);color:#20160a':'')+'" data-a="uiTog" data-k="rows" aria-pressed="'+!!ui.rows+'" title="Give the play area two rows, with the threat area at the bottom right">Two rows</button><span class="sp"></span>';
+    +'<button class="plus" style="width:auto;padding:0 10px;font-size:13px'+(U.arr?';background:var(--brass);color:#20160a':'')+'" data-a="arr" aria-pressed="'+U.arr+'">Reorder</button><span class="plus" style="width:auto;padding:0 4px;gap:2px;font-size:13px" title="Rows in the play area"><button data-a="uiRows" data-d="-1" style="width:26px;height:28px;color:inherit;font-size:18px" aria-label="One row fewer in the play area"'+(nr<=1?' disabled':'')+'>−</button><span style="padding:0 2px">'+nr+(nr===1?' row':' rows')+'</span><button data-a="uiRows" data-d="1" style="width:26px;height:28px;color:inherit;font-size:18px" aria-label="One more row in the play area"'+(nr>=6?' disabled':'')+'>+</button></span><span class="sp"></span>';
   for(const st of ['hl','sn','res','clu'])h+='<button class="st" data-a="stat" data-s="'+st+'" style="background:'+STAT[st][1]+'" title="'+STAT[st][0]+'" aria-label="'+STAT[st][0]+'">'+ICON[st]+v[st]+(st==='hl'?'/'+v.hp:st==='sn'?'/'+v.sp:'')+'</button>';
   h+='</div>';
   const L=v.loc!=null?locById(v.loc):null;
   if(ui.ban||ui.thr||ui.play){
-    h+='<div class="ibody'+(ui.rows&&ui.play?' r2':'')+'">';
+    h+='<div class="ibody'+(nr>1&&ui.play?' r2':'')+'">';
     if(ui.ban){
       if(L){
         const f=face(L),c=card(L.c),cl=ctrs(L).find(x=>x.k==='c');
@@ -723,8 +733,10 @@ function deskInv(k){
     const thr=Z('threat'+k),free=L?Z('atloc').filter(c=>c.loc===L.id):[],pl=Z('play'+k);
     const thrH='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+k+'"><div class="sx" id="sx-thr'+k+'">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr,w:tw,h:thh})).join('')+free.map(c=>tile(c,{cls:'thr free',w:tw,h:thh})).join('')+'<button class="enct" style="height:'+thh+'px;width:'+Math.round(92*Math.max(.8,z))+'px" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button></div></div>';
     const plT=pl.map(c=>tile(c,{arr:U.arr,w:tw,h:thh})).join('');
-    if(ui.rows&&ui.play){
-      h+='<div class="ilanes r2"><div class="lane" aria-label="Play area" data-a="zone" data-z="play'+k+'"><div class="sx pr1" style="height:'+thh+'px">'+(plT||'<span class="empty">PLAY AREA</span>')+'</div><div class="prow2"><div class="sx pr2" id="sx-play'+k+'" style="min-height:'+(thh+4)+'px"></div>'+(ui.thr?thrH:'')+'</div></div></div>';
+    if(nr>1&&ui.play){
+      h+='<div class="ilanes r2"><div class="lane" aria-label="Play area" data-a="zone" data-z="play'+k+'">';
+      for(let r=0;r<nr-1;r++)h+='<div class="sx prow" style="height:'+thh+'px">'+(r?'':(plT||'<span class="empty">PLAY AREA</span>'))+'</div>';
+      h+='<div class="prow2"><div class="sx prow pr2" id="sx-play'+k+'" style="min-height:'+(thh+4)+'px"></div>'+(ui.thr?thrH:'')+'</div></div></div>';
     }else{
       h+='<div class="ilanes">';
       if(ui.play)h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+k+'"><div class="sx" id="sx-play'+k+'" style="min-height:'+(thh+4)+'px">'+(plT||'<span class="empty">PLAY AREA</span>')+'</div></div>';
@@ -733,7 +745,7 @@ function deskInv(k){
     }
     h+='</div>';
   }
-  if(ui.hand)h+='<div class="ihand" style="height:'+Math.round(168*z)+'px"><div class="hbt"><button class="pri" data-a="draw">Draw · '+Z('deck'+k).length+'</button><button data-a="pile" data-z="disc'+k+'">Discard · '+Z('disc'+k).length+'</button><button data-a="pile" data-z="deck'+k+'">Deck</button></div><div class="hand" id="sx-hand'+k+'" data-a="zone" data-z="hand'+k+'">'
+  if(ui.hand)h+='<div class="ihand" style="height:'+Math.round(168*z)+'px"><div class="hbt"><button class="pri" data-a="draw" data-z="deck'+k+'">Draw · '+Z('deck'+k).length+'</button><button data-a="pile" data-z="disc'+k+'">Discard · '+Z('disc'+k).length+'</button><button data-a="pile" data-z="deck'+k+'">Deck</button></div><div class="hand" id="sx-hand'+k+'" data-a="zone" data-z="hand'+k+'">'
     +Z('hand'+k).map(c=>{const f=face(c);return '<button class="hc" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
   return h+'</section>';
 }
@@ -749,18 +761,30 @@ function scrDesk(){
   if(INVS()==='one'){if(!G.inv[G.active])G.active=G.inv.findIndex(Boolean);inv=deskInv(G.active);}
   else inv=G.inv.map((v,k)=>v&&ui['inv'+k]?deskInv(k):'').join('');
   h+='<div class="dmid">'+(ui.map?'<div class="dmap">'+mapBody()+'</div>':'<span class="sp"></span>')+(side?'<aside class="dside"><div class="dcol">'+side+'</div></aside>':'')+'</div>'
-    +(inv?'<div class="dinv'+(INVS()==='stack'?' stack':'')+'">'+inv+'</div>':'');
+    +(inv?'<div class="dinv'+(INVS()!=='one'&&COLS()===1?' stack':'')+'" style="grid-template-columns:repeat('+(INVS()==='one'?1:COLS())+',minmax(0,1fr))">'+inv+'</div>':'');
   return h+'</div>';
+}
+function shInvs(){
+  let h='<div class="sheet low"><div class="box"><h2>Investigators<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="list" style="flex:none;overflow:visible">';
+  G.inv.forEach((x,k)=>{if(x)h+='<button class="btn'+(k===G.active?' pri':'')+'" style="justify-content:flex-start;gap:10px;padding:0 12px" data-a="inv" data-i="'+k+'"><span class="dot i'+k+'"></span>'+esc(x.name)+'<span class="sp"></span><span style="opacity:.85">'+x.hl+'/'+x.hp+' · '+x.sn+'/'+x.sp+'</span></button>';});
+  return h+'</div></div></div>';
 }
 function shLayout(){
   const ui=UI(),t=(k,l)=>'<button class="btn tog'+(ui[k]?' on':'')+'" data-a="uiTog" data-k="'+k+'" aria-pressed="'+!!ui[k]+'">'+l+'<i>'+(ui[k]?'On':'Off')+'</i></button>';
   let h='<div class="sheet"><h2>Layout<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">'
     +'<div class="sec" style="padding:0">Table</div>'+t('map','Map of locations')+t('agenda','Agenda, act and doom')+t('bag','Chaos bag')+t('refc','Scenario reference card')+t('piles','Encounter deck and other piles')
     +'<div class="sec" style="padding:8px 0 0">Investigators</div>';
-  const two=G&&nInv()>1,m=INVS();
-  if(two)h+='<div class="row"><button class="btn'+(m==='both'?' pri':'')+'" data-a="uiInvs" data-k="both">Side by side</button><button class="btn'+(m==='stack'?' pri':'')+'" data-a="uiInvs" data-k="stack">Stacked</button><button class="btn'+(m==='one'?' pri':'')+'" data-a="uiInvs" data-k="one">One at a time</button></div>';
-  if(two&&m!=='one')G.inv.forEach((v,k)=>{if(v)h+=t('inv'+k,esc(v.name));});
-  h+=t('ban','Location banner')+t('thr','Threat area')+t('play','Play area')+t('hand','Hand')+t('rows','Two rows: play area on top, threat area bottom right')
+  const many=G&&nInv()>1,m=INVS(),nc=COLS(),ns=SHOWN().length;
+  if(many){
+    h+='<div class="row"><button class="btn'+(m==='grid'?' pri':'')+'" data-a="uiInvs" data-k="grid">Several at once</button><button class="btn'+(m==='one'?' pri':'')+'" data-a="uiInvs" data-k="one">One at a time</button></div>';
+    if(m==='grid'){
+      h+='<div class="sec" style="padding:8px 0 0">Shown</div>';
+      G.inv.forEach((v,k)=>{if(v)h+=t('inv'+k,esc(v.name));});
+      h+='<div class="sec" style="padding:8px 0 0">Panels across (1 stacks them, '+ns+' puts them in one row)</div><div class="row"><button class="btn" data-a="uiCols" data-d="-1"'+(nc<=1?' disabled':'')+'>−</button><button class="btn" data-a="noop" style="pointer-events:none">'+nc+' across</button><button class="btn" data-a="uiCols" data-d="1"'+(nc>=ns?' disabled':'')+'>+</button></div>';
+    }
+    h+='<div class="sec" style="padding:8px 0 0">In each panel</div>';
+  }
+  h+=t('ban','Location banner')+t('thr','Threat area')+t('play','Play area')+t('hand','Hand')+'<div class="sec" style="padding:8px 0 0">Rows in the play area (threat area sits bottom right)</div><div class="row"><button class="btn" data-a="uiRows" data-d="-1"'+(NROWS()<=1?' disabled':'')+'>−</button><button class="btn" data-a="noop" style="pointer-events:none">'+NROWS()+(NROWS()===1?' row':' rows')+'</button><button class="btn" data-a="uiRows" data-d="1"'+(NROWS()>=6?' disabled':'')+'>+</button></div>'
     +'<div class="sec" style="padding:8px 0 0">Card size in the investigator panels</div><div class="row">'+[['s','Small'],['m','Medium'],['l','Large']].map(x=>'<button class="btn'+(ui.size===x[0]?' pri':'')+'" data-a="uiSize" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
     +'<button class="btn" data-a="uiReset">Show everything</button><p class="msg" style="margin:0">These choices apply to this computer only. Hover over any card to see it full size; click it and it opens here in the right-hand column with its actions.</p></div></div></div>';
   return h;
@@ -808,7 +832,7 @@ const cycleOf=id=>D.camp.find(c=>c.id===id);
 const bagName=k=>k==='tde'?'The Dream-Eaters (A)':k==='tde_b'?'The Dream-Eaters (B)':cycleOf(k).n;
 function initSetup(){
   U.setup={cycle:'core',scn:cycleOf('core').sc[0].id,sets:null,n:S.last.n||1,bagCycle:'core',diff:'standard',
-    decks:[0,1].map(i=>{const d=S.last.decks[i];return d?{src:d.src||'',data:d.data,ok:1,msg:'Loaded: '+d.data.name+' ('+card(d.data.investigator_code).n+')'}:{src:'',data:null,msg:''};})};
+    decks:[0,1,2,3,4,5].map(i=>{const d=S.last.decks[i];return d?{src:d.src||'',data:d.data,ok:1,msg:'Loaded: '+d.data.name+' ('+card(d.data.investigator_code).n+')'}:{src:'',data:null,msg:''};})};
   setScn();
 }
 function setScn(){const s=U.setup,sc=cycleOf(s.cycle).sc.find(x=>x.id===s.scn);s.sets=sc?sc.sets.slice():[];}
@@ -821,7 +845,7 @@ function scrSetup(){
   h+='<label class="f">Scenario<select data-ch="suScn">'+cy.sc.map(x=>opt(x.id,x.n,s.scn)).join('')+'</select></label>';
   h+='<label class="f" style="pointer-events:none">Encounter sets</label><div class="sets">'+s.sets.map(id=>'<label><input type="checkbox" checked data-ch="suSetOff" data-set="'+id+'">'+esc(D.sets[id]||id)+'</label>').join('')+'</div>';
   h+='<label class="f">Add a set<select data-ch="suSetAdd"><option value="">choose…</option>'+Object.keys(D.sets).filter(k=>s.sets.indexOf(k)<0).sort((a,b)=>D.sets[a].localeCompare(D.sets[b])).map(k=>opt(k,D.sets[k])).join('')+'</select></label>';
-  h+='<div class="row"><button class="btn'+(s.n===1?' pri':'')+'" data-a="suN" data-n="1">One investigator</button><button class="btn'+(s.n===2?' pri':'')+'" data-a="suN" data-n="2">Two investigators</button></div>';
+  h+='<label class="f" style="pointer-events:none">Investigators</label><div class="row">'+[1,2,3,4,5,6].map(n=>'<button class="btn'+(s.n===n?' pri':'')+'" data-a="suN" data-n="'+n+'" aria-label="'+n+(n===1?' investigator':' investigators')+'">'+n+'</button>').join('')+'</div>';
   for(let i=0;i<s.n;i++){const d=s.decks[i];
     h+='<label class="f">Deck '+(i+1)+'<input data-deck="'+i+'" value="'+esc(d.src)+'" placeholder="ArkhamDB link, or paste deck JSON" autocapitalize="off" autocorrect="off"></label><div class="row"><button class="btn" data-a="loadDeck" data-i="'+i+'">Load deck</button><label class="btn">From file<input type="file" accept=".json,application/json" data-ch="deckFile" data-i="'+i+'" style="display:none"></label></div><div class="msg '+(d.ok?'ok':d.err?'err':'')+'">'+esc(d.msg||'')+'</div>';}
   h+='<label class="f">Chaos bag<select data-ch="suBagCy">'+Object.keys(D.bags).map(k=>opt(k,bagName(k),s.bagCycle)).join('')+'</select></label>';
@@ -858,8 +882,8 @@ function setDeck(i,fn,src){
 /* two-row play area: cards that do not fit on the top row drop to the bottom row, left of the threat area */
 function fitLanes(){
   document.querySelectorAll('.ilanes.r2').forEach(r=>{
-    const a=r.querySelector('.pr1'),b=r.querySelector('.pr2');if(!a||!b)return;
-    while(a.scrollWidth>a.clientWidth+1&&a.children.length>1)b.insertBefore(a.lastElementChild,b.firstChild);
+    const rows=[...r.querySelectorAll('.prow')];
+    for(let i=0;i<rows.length-1;i++){const a=rows[i],b=rows[i+1];while(a.scrollWidth>a.clientWidth+1&&a.children.length>1)b.insertBefore(a.lastElementChild,b.firstChild);}
   });
 }
 function fitHand(){
@@ -1056,7 +1080,7 @@ function shHelp(){
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
 }
-const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames,layout:shLayout};
+const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames,layout:shLayout,invs:shInvs};
 
 /* ---------- render ---------- */
 function render(){
@@ -1077,7 +1101,7 @@ function render(){
   fitLanes();fitHand();
   {const iv=$('.dinv');document.body.style.setProperty('--invh',(iv&&document.body.classList.contains('dk')?iv.offsetHeight:0)+'px');}
   $('#sheets').innerHTML=sh;
-  if(U.pend&&U.pend.tz){const z=U.pend.tz;document.querySelectorAll('[data-z="'+z+'"]').forEach(e=>e.classList.add('tgz'));if(z==='enc')document.querySelectorAll('.enct').forEach(e=>e.classList.add('tgz'));if(G&&z==='deck'+G.active)document.querySelectorAll('[data-a="draw"]').forEach(e=>e.classList.add('tgz'));}
+  if(U.pend&&U.pend.tz){const z=U.pend.tz;document.querySelectorAll('[data-z="'+z+'"]').forEach(e=>e.classList.add('tgz'));if(z==='enc')document.querySelectorAll('.enct').forEach(e=>e.classList.add('tgz'));}
   document.querySelectorAll('[id^="sx-"]').forEach(e=>{if(keep[e.id])e.scrollLeft=keep[e.id];});
   document.querySelectorAll('[id^="sy-"],.scroll,.list').forEach((e,i)=>{const k='y'+i+(e.id||e.className);if(keep[k])e.scrollTop=keep[k];});
 }
@@ -1087,7 +1111,8 @@ function locPick(title,id,cb){open({t:'pick',title,items:Z('locs').map(l=>({v:l.
 const PICK={
   toLoc(arg,v){mut(()=>{send(arg,'atloc',{loc:v,fl:false});});toast('Placed at '+face(locById(v)).name);}
 };
-function startPend(p){U.pend=Object.assign({target:null},p);U.sheets=[];render();}
+const DK=()=>document.body.classList.contains('dk');
+function startPend(p){U.pend=Object.assign({target:null},p);const t=U.sheets[U.sheets.length-1];U.sheets=DK()&&p.id!=null&&t&&t.t==='card'&&t.id===p.id?[t]:[];render();}
 const ACT={
   noop(){},
   tab(d){if(WIDE()){if(d.t==='more')open({t:'more'});return;}U.tab=d.t;U.sheets=[];render();},
@@ -1117,7 +1142,7 @@ const ACT={
     const p=U.pend;if(!p)return;
     if(p.kind==='move'){
       if(p.tloc==null&&!p.tz)return toast('Tap an area, a pile or a location first');
-      U.pend=null;
+      U.pend=null;U.sheets=[];
       if(p.tloc!=null){mut(()=>{send(p.id,'atloc',{loc:p.tloc,fl:false});});return toast('Moved to '+face(locById(p.tloc)).name);}
       if(/^deck\d$/.test(p.tz)||p.tz==='enc'){render();return open({t:'deckpos',id:p.id,z:p.tz});}
       mut(()=>{send(p.id,p.tz,{fl:false});});return toast('Moved to '+zoneLabel(p.tz).toLowerCase());
@@ -1125,7 +1150,7 @@ const ACT={
     const f=p.target!=null?find(p.target):null;
     if(!f||!inPlay(f.zone))return toast('Tap a card in play or a location first');
     if(p.kind==='attach'&&p.target===p.id)return toast('A card cannot attach to itself');
-    U.pend=null;
+    U.pend=null;U.sheets=[];
     mut(()=>{
       if(p.kind==='attach')send(p.id,'att',{at:p.target,fl:false});
       else if(p.kind==='doom'){f.inst.tk=f.inst.tk||{};f.inst.tk.m=(f.inst.tk.m||0)+1;}
@@ -1137,10 +1162,11 @@ const ACT={
   card(d){const f=find(+d.id);if(!f)return;open(f.zone==='locs'&&!(U.sheets.length&&U.sheets[U.sheets.length-1].t==='loc'&&U.sheets[U.sheets.length-1].id===+d.id)?{t:'loc',id:+d.id}:{t:'card',id:+d.id});},
   loc(d){open({t:'loc',id:+d.id});},
   pile(d){const a=Z(d.z);if((d.z==='agenda'||d.z==='act')&&a.length)return open({t:'card',id:a[a.length-1].id});open({t:'pile',z:d.z});},
-  sel(d){U.sel=U.sel===+d.id?null:+d.id;render();},
+  sel(d){U.sel=U.sel===+d.id?null:+d.id;if(DK()&&!U.edit)U.sheets=U.sel!=null?[{t:'loc',id:U.sel}]:[];render();},
   stat(d){open({t:'stat',s:d.s});},
   statAdj(d){mut(()=>{const v=G.inv[G.active],s=d.s;v[s]=Math.max(0,v[s]+ +d.d);if(s==='hl')v.hl=Math.min(v.hp,v.hl);if(s==='sn')v.sn=Math.min(v.sp,v.sn);});},
   act(d){const k=+d.k;mut(()=>{const v=G.inv[G.active];v.act=k<v.act?v.act-1:Math.min(v.actMax,v.act+1);});},
+  actSub(){const v=G.inv[G.active];if(v.actMax<=3)return toast('Three actions is the minimum');mut(()=>{v.actMax--;v.act=Math.min(v.act,v.actMax);});toast('Extra action removed');},
   actAdd(){mut(()=>{const v=G.inv[G.active];if(v.actMax>=8)return toast('Eight actions is the limit');v.actMax++;v.act++;});toast('Extra action added for this round');},
   tk(d){mut(()=>{const f=find(+d.id);if(!f)return;const o=f.inst,k=d.k;o.tk=o.tk||{};o.tk[k]=Math.max(0,(o.tk[k]||0)+ +d.d);if(!o.tk[k]&&!(o.sh&&o.sh.indexOf(k)>=0))delete o.tk[k];});},
   doom(d){mut(()=>{G.doom=Math.max(0,G.doom+ +d.d);});},
@@ -1183,10 +1209,10 @@ const ACT={
   suN(d){syncSetup();U.setup.n=+d.n;render();},
   loadDeck(d){syncSetup();const i=+d.i,x=U.setup.decks[i],src=x.src;x.msg='Fetching…';x.ok=x.err=0;render();fetchDeck(src).then(data=>setDeck(i,()=>data,src),e=>setDeck(i,()=>{throw e;},src));},
   startGame(){
-    syncSetup();const s=U.setup,sc=cycleOf(s.cycle).sc.find(x=>x.id===s.scn),decks=s.decks.map((d,i)=>i<s.n&&d.data||null);
-    if(!decks[0]&&!decks[1])return toast('Load a deck first');
+    syncSetup();const s=U.setup,sc=cycleOf(s.cycle).sc.find(x=>x.id===s.scn),decks=s.decks.filter((d,i)=>i<s.n&&d.data).map(d=>d.data);
+    if(!decks.length)return toast('Load a deck first');
     if(!s.sets.length)return toast('Pick at least one encounter set');
-    S.last.n=s.n;s.decks.forEach((d,i)=>{if(i<s.n)S.last.decks[i]=d.data?{src:/^[{[]/.test(d.src.trim())?'':d.src,data:d.data}:null;});
+    S.last.n=s.n;if(!Array.isArray(S.last.decks))S.last.decks=[];s.decks.forEach((d,i)=>{if(i<s.n)S.last.decks[i]=d.data?{src:/^[{[]/.test(d.src.trim())?'':d.src,data:d.data}:null;});
     save();
     G=newGame({scn:{id:sc.id,n:sc.n,lay:sc.lay},sets:s.sets,decks,bag:(D.bags[s.bagCycle]||D.bags.core)[s.diff],diff:s.diff,hands:true});G.id=gid();
     UNDO.length=0;U.setup=null;U.sheets=[];U.sel=null;U.tab='map';touch();save();render();toast('Tap a location, then a dot, to place each investigator');
@@ -1200,10 +1226,13 @@ const ACT={
   },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   games(){open({t:'games'});},
+  invPick(){open({t:'invs'});},
   prow(d){S.settings.prow=d.k;save();render();},
   layout(){open({t:'layout'});},
   uiTog(d){const u=UI();u[d.k]=u[d.k]?0:1;S.settings.ui=u;save();render();},
+  uiRows(d){const u=UI();u.nrows=Math.max(1,Math.min(6,NROWS()+(+d.d)));u.rows=0;S.settings.ui=u;save();render();},
   uiInvs(d){const u=UI();u.invs=d.k;S.settings.ui=u;save();render();},
+  uiCols(d){const u=UI();u.cols=Math.max(1,Math.min(Math.max(1,SHOWN().length),COLS()+(+d.d)));u.invs='grid';S.settings.ui=u;save();render();},
   uiSize(d){const u=UI();u.size=d.k;S.settings.ui=u;save();render();},
   uiReset(){S.settings.ui=Object.assign({},UIDEF);save();render();},
   openGame(d){const e=S.lib[d.id];if(!e)return;if(G&&G.id===e.id){U.sheets=[];return render();}
@@ -1236,23 +1265,31 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');
   /* on a computer the right-hand column shows one thing at a time: a click anywhere else closes it */
   let shut=false;
-  if(document.body.classList.contains('dk')&&U.sheets.length&&!e.target.closest('.sheet,#pend,#hov')){U.sheets=[];shut=true;}
+  if(DK()&&!U.pend&&U.sheets.length&&!e.target.closest('.sheet,#pend,#hov')){U.sheets=[];shut=true;}
   if(!el||el.disabled){if(shut)render();return;}
   if(shut)setTimeout(()=>{if(!U.sheets.length&&document.querySelector('#sheets .sheet'))render();},0);
   const pv=el.closest('[data-inv]');if(pv&&G)G.active=+pv.dataset.inv;
   if(U.pend){
     const a=el.dataset.a,p=U.pend;
+    if(el.closest('.sheet')){e.preventDefault();if(a==='close'){U.pend=null;U.sheets=[];return render();}return toast('Pick where it goes, then press Confirm or the spacebar');}
     if(p.kind==='move'){
       let z=null,loc=null;
-      if(a==='zone'||a==='pile')z=el.dataset.z;else if(a==='draw')z='deck'+G.active;else if(a==='encDraw')z='enc';
+      if(a==='zone'||a==='pile')z=el.dataset.z;else if(a==='draw')z=el.dataset.z||'deck'+G.active;else if(a==='encDraw')z='enc';
       else if(a==='loc'||a==='sel')loc=+el.dataset.id;
       else if(a==='card'||a==='noop'){const f=el.dataset.id?find(+el.dataset.id):null;if(f){if(f.zone==='locs')loc=f.inst.id;else if(/^(play|threat|hand)\d$/.test(f.zone))z=f.zone;else if(f.zone==='atloc')loc=f.inst.loc;}}
       if(z||loc!=null){e.preventDefault();p.tz=z;p.tloc=loc;p.target=loc;if(a==='sel')U.sel=loc;return render();}
     }else if(a==='card'||a==='loc'||a==='sel'){e.preventDefault();const id=+el.dataset.id,f=find(id);if(!f||!inPlay(f.zone))return toast('Pick a card in play or a location');U.pend.target=id;if(a==='sel')U.sel=id;return render();}
-    if(['tab','inv','confirm','pendCancel','noop'].indexOf(a)<0){e.preventDefault();return toast('Press the green tick to confirm, or ✕ to cancel');}
+    if(['tab','inv','confirm','pendCancel','noop'].indexOf(a)<0){e.preventDefault();return toast('Press Confirm (or the spacebar) to finish, or ✕ to cancel');}
   }
   const f=ACT[el.dataset.a];if(f){e.preventDefault();f(el.dataset,el);}
 });
+let spaceUsed=false;
+document.addEventListener('keydown',e=>{
+  if(e.key!==' '&&e.code!=='Space')return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||''))return;
+  if(U.pend){e.preventDefault();e.stopImmediatePropagation();spaceUsed=true;if(!e.repeat)ACT.confirm();}
+},true);
+document.addEventListener('keyup',e=>{if(spaceUsed&&(e.key===' '||e.code==='Space')){spaceUsed=false;e.preventDefault();e.stopImmediatePropagation();}},true);
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'){e.preventDefault();e.target.click();}});
 document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&CH[t.dataset.ch];if(f)f(t);});
 document.addEventListener('input',e=>{if(e.target.id==='locQ'){const s=U.sheets[U.sheets.length-1];if(s)s.q=e.target.value;$('#locR').innerHTML=locResults(e.target.value.trim().toLowerCase());}
@@ -1372,6 +1409,7 @@ addEventListener('popstate',()=>{
 guard();
 addEventListener('resize',()=>{if(!document.activeElement||!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))render();});
 if(G&&!G.z){G=null;}
+if(!S.last.decks)S.last.decks=[];
 if(!S.lib)S.lib={};if(!S.del)S.del={};if(!S.guides)S.guides={};
 if(G&&G.id&&S.lib[G.id])S.lib[G.id].game=G;
 if(!S.settings.gh)S.settings.gh=null;
