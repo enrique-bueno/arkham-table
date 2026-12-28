@@ -1576,7 +1576,7 @@ async function cloudCheck(manual,quiet,push){
     }
     save();
     const snap={};for(const id in S.lib)snap[id]={ts:S.lib[id].ts,s:JSON.stringify(S.lib[id].game)};
-    const send=need&&(manual||push)&&(G||Object.keys(S.lib).length||Object.keys(S.del).length);
+    const send=need&&(manual||push)&&(G||Object.keys(S.lib).length||Object.keys(S.del).length||Object.keys(S.decks).length||Object.keys(S.guides).length);
     if(send){await cloudPush();RTS=S.ts||0;S.base=snap;p2pSend({k:'ck'});}
     U.unsaved=need&&!send;
     try{save();}catch(x){}
