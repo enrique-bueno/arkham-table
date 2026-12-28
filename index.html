@@ -305,7 +305,7 @@ function blank(){return {v:1,ts:0,settings:{img:'ab',gh:null},game:null,lib:{},d
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return Object.assign(blank(),s);}catch(e){}return blank();}
 let S=load(),G=S.game;
 const UNDO=[];
-const U={tab:'you',sheets:[],sel:null,setup:null,pend:null,edit:false,seal:null,arr:false,bagEdit:false};
+const U={home:true,tab:'you',sheets:[],sel:null,setup:null,pend:null,edit:false,seal:null,arr:false,bagEdit:false};
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function gameName(g){const inv=(g.inv||[]).filter(Boolean).map(v=>v.name).join(' & ');return g.scn.n+(inv?' · '+inv:'');}
 /* every game lives in the library; the one being played is kept there too */
@@ -832,7 +832,7 @@ function shLayout(){
 function scrMore(){
   const b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   return '<div class="top"><h1>Arkham Table Pocket</h1></div><div class="scroll"><div class="list" style="flex:none;overflow:visible">'
-    +b('games','Games: continue, switch or delete','pri')+b('fs','Full screen on / off')+b('add','Import a card')+b('ref','Reference: cards, round order, actions')+b('setup','New game')+b('saveFile','Save game to a file')
+    +b('home','Main menu')+b('games','Games: continue, switch or delete','pri')+b('fs','Full screen on / off')+b('add','Import a card')+b('ref','Reference: cards, round order, actions')+b('setup','New game')+b('saveFile','Save game to a file')
     +'<label class="btn" style="justify-content:flex-start;padding:0 14px">Load game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
     +'<label class="f" style="margin-top:8px">Card images<select data-ch="imgSrc"><option value="ab"'+(S.settings.img==='ab'?' selected':'')+'>arkham.build, then ArkhamDB</option><option value="db"'+(S.settings.img==='db'?' selected':'')+'>ArkhamDB, then arkham.build</option><option value="off"'+(S.settings.img==='off'?' selected':'')+'>No images</option></select></label>'
     +'<div class="sec" style="padding:10px 0 0">Play area on the phone</div><div class="row">'+[['one','One row'],['two','Two rows'],['auto','Automatic']].map(x=>'<button class="btn'+((S.settings.prow||'auto')===x[0]?' pri':'')+'" data-a="prow" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
@@ -858,7 +858,7 @@ function shMore(){return '<div class="sheet">'+scrMore().replace('<div class="to
 function scrWelcome(){
   const n=Object.keys(S.lib).length,b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
   let h='<div class="welcome"><h1>Arkham Table</h1><p style="color:var(--mut);margin:0">A rules-free table. It shuffles, deals and counts; you run the game.</p>'
-    +(n?b('games','Continue a game ('+n+')','pri'):'')+b('setup','Set up a new game',n?'':'pri');
+    +(G?b('resume','Resume: '+esc(gameName(G)),'pri'):'')+(n?b('games',(G?'Load another game':'Continue a game')+' ('+n+')',G?'':'pri'):'')+b('setup','Set up a new game',n?'':'pri');
   if(HOSTED&&AUTH.user)h+=b('cloudSave',UNSAVED()?'Save to my account':'Saved to my account',UNSAVED()?'pri':'');
   h+='<label class="btn" style="width:100%;max-width:300px">Load a game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
     +b('ref','Reference: cards, round order, actions')+b('help','How it works');
@@ -1125,14 +1125,14 @@ const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPi
 /* ---------- render ---------- */
 function render(){
   hideHov();
-  document.body.classList.toggle('dk',!!(G&&WIDE()&&!U.setup&&!GATE()));
+  document.body.classList.toggle('dk',!!(G&&WIDE()&&!U.setup&&!U.home&&!GATE()));
   const keep={};document.querySelectorAll('[id^="sx-"]').forEach(e=>keep[e.id]=e.scrollLeft);
   document.querySelectorAll('[id^="sy-"],.scroll,.list').forEach((e,i)=>keep['y'+i+(e.id||e.className)]=e.scrollTop);
   const main=$('#main'),nav=$('#nav');$('#pend').innerHTML=U.setup?'':pendHTML();
   const one=h=>WIDE()?'<div class="wide one"><section class="col" style="border:0">'+h+'</section></div>':h;
   if(GATE()){main.innerHTML=one(scrGate());nav.innerHTML='';$('#sheets').innerHTML='';$('#pend').innerHTML='';return;}
   if(U.setup){main.innerHTML=one(scrSetup());nav.innerHTML='';}
-  else if(!G){main.innerHTML=one(scrWelcome());nav.innerHTML='';}
+  else if(!G||U.home){main.innerHTML=one(scrWelcome());nav.innerHTML='';}
   else if(WIDE()){main.innerHTML=scrDesk();nav.innerHTML='';drawMap();}
   else{main.innerHTML=({you:scrYou,map:scrMap,scn:scrScn,more:scrMore})[U.tab]();nav.innerHTML=navHTML();if(U.tab==='map')drawMap();}
   const top=U.sheets[U.sheets.length-1];
@@ -1254,7 +1254,7 @@ const ACT={
     if(!s.sets.length)return toast('Pick at least one encounter set');
     S.last.n=s.n;if(!Array.isArray(S.last.decks))S.last.decks=[];s.decks.forEach((d,i)=>{if(i<s.n)S.last.decks[i]=d.data?{src:/^[{[]/.test(d.src.trim())?'':d.src,data:d.data}:null;});
     save();
-    G=newGame({scn:{id:sc.id,n:sc.n,lay:sc.lay},sets:s.sets,decks,bag:(D.bags[s.bagCycle]||D.bags.core)[s.diff],diff:s.diff,hands:true});G.id=gid();
+    G=newGame({scn:{id:sc.id,n:sc.n,lay:sc.lay},sets:s.sets,decks,bag:(D.bags[s.bagCycle]||D.bags.core)[s.diff],diff:s.diff,hands:true});G.id=gid();U.home=false;
     UNDO.length=0;U.setup=null;U.sheets=[];U.sel=null;U.tab='map';touch();save();render();toast('Tap a location, then a dot, to place each investigator');
   },
   addPick(d){const code=d.code,c=card(code);let id;
@@ -1266,6 +1266,8 @@ const ACT={
   },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   games(){open({t:'games'});},
+  resume(){U.home=false;U.sheets=[];render();},
+  home(){U.home=true;U.sheets=[];U.pend=null;render();},
   invPick(){open({t:'invs'});},
   invCard(d){open({t:'invc',i:+d.i});},
   invFlip(){const t=U.sheets[U.sheets.length-1];t.b=!t.b;render();},
@@ -1278,7 +1280,7 @@ const ACT={
   uiCols(d){const u=UI();u.cols=Math.max(1,Math.min(Math.max(1,SHOWN().length),COLS()+(+d.d)));u.invs='grid';S.settings.ui=u;save();render();},
   uiSize(d){const u=UI();u.size=d.k;S.settings.ui=u;save();render();},
   uiReset(){S.settings.ui=Object.assign({},UIDEF);save();render();},
-  openGame(d){const e=S.lib[d.id];if(!e)return;if(G&&G.id===e.id){U.sheets=[];return render();}
+  openGame(d){const e=S.lib[d.id];if(!e)return;U.home=false;if(G&&G.id===e.id){U.sheets=[];return render();}
     save();G=e.game;S.ts=NOW();UNDO.length=0;U.sheets=[];U.sel=null;U.pend=null;U.setup=null;U.tab='you';save();render();schedulePush();toast('Continuing '+e.name);},
   delGame(d){const e=S.lib[d.id];if(!e||!confirm('Delete "'+e.name+'" from every device? This cannot be undone.'))return;
     if(G&&G.id===e.id){G=null;UNDO.length=0;}
@@ -1299,7 +1301,7 @@ const CH={
   suSetAdd(t){syncSetup();if(t.value)U.setup.sets.push(t.value);render();},
   suBagCy(t){U.setup.bagCycle=t.value;},suDiff(t){U.setup.diff=t.value;},
   deckFile(t){const i=+t.dataset.i,f=t.files[0];if(!f)return;syncSetup();const r=new FileReader();r.onload=()=>setDeck(i,()=>slimDeck(JSON.parse(r.result)),f.name);r.readAsText(f);},
-  loadFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||s.v!==1||!s.game||!s.game.z)throw 0;save();G=s.game;if(!G.id||G.id==='legacy')G.id=gid();UNDO.length=0;U.sheets=[];U.tab='you';touch();save();render();toast('Save loaded');}catch(e){toast('That file is not a Pocket save');}};r.readAsText(f);},
+  loadFile(t){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const s=JSON.parse(r.result);if(!s||s.v!==1||!s.game||!s.game.z)throw 0;U.home=false;save();G=s.game;if(!G.id||G.id==='legacy')G.id=gid();UNDO.length=0;U.sheets=[];U.tab='you';touch();save();render();toast('Save loaded');}catch(e){toast('That file is not a Pocket save');}};r.readAsText(f);},
   guideUrl(t){const v=t.value.trim();if(v&&!/^https:\/\//i.test(v)){toast('The link needs to start with https://');return;}if((S.guides[t.dataset.k]||'')===v)return;S.guides[t.dataset.k]=v;S.gts=NOW();S.ts=NOW();p2pSend({k:'gd',m:S.guides,ts:S.gts});save();setTimeout(render,0);schedulePush();toast(v?'Booklet link saved':'Booklet link removed');},
   imgSrc(t){S.settings.img=t.value;for(const k in IMG)delete IMG[k];save();render();},
   symVal(t){mut(()=>{G.sym[t.dataset.t].m=+t.value||0;});},
