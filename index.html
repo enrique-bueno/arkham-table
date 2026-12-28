@@ -285,7 +285,7 @@ function card(code){let c=CARDS[code];if(c&&c.u){const o=CARDS[c.u];c=o?Object.a
 const isLand=c=>c.t==='c'||c.t==='g'||c.t==='i';
 const WIDE=()=>innerWidth>=1000;
 const COLW=()=>WIDE()?420:innerWidth;
-const UIDEF={map:1,agenda:1,bag:1,refc:1,piles:1,ban:1,thr:1,play:1,hand:1,inv0:1,inv1:1,inv2:1,inv3:1,inv4:1,inv5:1,size:'m',invs:'',rows:0,cols:0};
+const UIDEF={map:1,agenda:1,bag:1,refc:1,piles:1,ban:1,thr:1,play:1,hand:1,inv0:1,inv1:1,inv2:1,inv3:1,inv4:1,inv5:1,icard:1,size:'m',invs:'',rows:0,cols:0};
 const NROWS=()=>{const u=UI();return Math.max(1,Math.min(6,u.nrows||(u.rows?2:1)));};
 const INVS=()=>UI().invs==='one'?'one':'grid';
 const SHOWN=()=>G?G.inv.map((v,k)=>v&&UI()['inv'+k]?k:-1).filter(k=>k>=0):[];
@@ -391,7 +391,7 @@ function face(inst){
   if(!inst.fl)return {k:inst.c,alt:c.orig,name:c.n,t:c.t,sub:(c.s?c.s+' · ':'')+TYPE[c.t]};
   if(c.d)return {k:inst.c+'b',alt:c.orig?c.orig+'b':'',name:c.n,t:c.t,sub:TYPE[c.t]+(c.t==='l'?' · unrevealed':' · back')};
   if(c.l){const b=card(c.l);return {k:c.l,name:b.n,t:b.t,sub:TYPE[b.t]||''};}
-  return {back:(inst.o==='p0'||inst.o==='p1')?'player':'encounter',name:'Face down',sub:''};
+  return {back:/^p\d$/.test(inst.o||'')?'player':'encounter',name:'Face down',sub:''};
 }
 const LINK='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="flex:none"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 const ICON={
@@ -414,6 +414,18 @@ function ctrs(inst){
   return out;
 }
 const atts=id=>Z('att').filter(a=>a.at===id);
+function invTile(k,w,h){
+  const v=G.inv[k],c=card(v.code);
+  return '<div class="tile itile" role="button" tabindex="0" aria-label="'+esc(v.name)+', investigator card" style="width:'+w+'px;height:'+h+'px;flex:none;border-color:var(--brass)" data-a="invCard" data-i="'+k+'" data-code="'+esc(v.code)+'"><span class="tn">'+esc(v.name)+'</span><span class="ph">Investigator</span>'+imgTag(v.code,c.orig,crop('i',w-4,h-4))+'</div>';
+}
+function shInvCard(s){
+  const v=G.inv[s.i];if(!v)return '';
+  const c=card(v.code),k=v.code+(s.b&&c.d?'b':''),alt=c.orig?c.orig+(s.b&&c.d?'b':''):'',rot=s.rot==null?!WIDE():s.rot;
+  let h='<div class="sheet"><div class="big" style="container-type:size"><button class="x" data-a="close" aria-label="Close">✕</button><span class="nm">'+esc(v.name)+'</span><span class="ty">Investigator</span>'
+    +imgTag(k,alt,rot?'inset:auto;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)':'')+'</div>'
+    +'<div class="row">'+(c.d?'<button class="btn pri" data-a="invFlip">'+(s.b?'Front':'Back')+'</button>':'')+'<button class="btn" data-a="invRot">'+(rot?'Upright':'Turn sideways (larger)')+'</button></div></div>';
+  return h;
+}
 function tile(inst,o){
   o=o||{};const f=face(inst),w=o.w||124,h=o.h||104,cs=ctrs(inst),at=atts(inst.id),bh=h-(at.length?24:0)-4;
   let body;
@@ -609,7 +621,7 @@ function scrYou(){
   const thr=Z('threat'+i),free=L?Z('atloc').filter(a=>a.loc===L.id):[];
   h+='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+i+'"><div class="sx" id="sx-thr">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr})).join('')+free.map(c=>tile(c,{cls:'thr free'})).join('')+'<button class="enct" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button>'+'</div></div>';
   const pl=Z('play'+i);
-  h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+i+'"><div class="sx'+((S.settings.prow||'auto')==='two'||((S.settings.prow||'auto')==='auto'&&pl.length>3)?' g2':'')+'" id="sx-play">'+(pl.length?pl.map(c=>tile(c,{arr:U.arr})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';
+  h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+i+'"><div class="sx'+((S.settings.prow||'auto')==='two'||((S.settings.prow||'auto')==='auto'&&pl.length>2)?' g2':'')+'" id="sx-play">'+invTile(i,124,104)+(pl.length?pl.map(c=>tile(c,{arr:U.arr})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';
   h+='<div class="handbar"><div class="hrow"><button class="pri" data-a="draw" data-z="deck'+i+'">Draw · '+Z('deck'+i).length+'</button><button data-a="pile" data-z="disc'+i+'">Discard · '+Z('disc'+i).length+'</button><span class="sp"></span><button data-a="pile" data-z="deck'+i+'">Deck</button></div><div class="hand" id="sx-hand" data-a="zone" data-z="hand'+i+'">'
     +Z('hand'+i).map(c=>{const f=face(c);return '<button class="hc" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
   return h;
@@ -717,8 +729,9 @@ function deskInv(k){
   for(const st of ['hl','sn','res','clu'])h+='<button class="st" data-a="stat" data-s="'+st+'" style="background:'+STAT[st][1]+'" title="'+STAT[st][0]+'" aria-label="'+STAT[st][0]+'">'+ICON[st]+v[st]+(st==='hl'?'/'+v.hp:st==='sn'?'/'+v.sp:'')+'</button>';
   h+='</div>';
   const L=v.loc!=null?locById(v.loc):null;
-  if(ui.ban||ui.thr||ui.play){
+  if(ui.ban||ui.thr||ui.play||ui.icard){
     h+='<div class="ibody'+(nr>1&&ui.play?' r2':'')+'">';
+    if(ui.icard)h+='<div style="flex:none;padding:6px 0 6px 8px">'+invTile(k,Math.round(tw*1.25),Math.max(thh+14,126))+'</div>';
     if(ui.ban){
       if(L){
         const f=face(L),c=card(L.c),cl=ctrs(L).find(x=>x.k==='c');
@@ -784,7 +797,7 @@ function shLayout(){
     }
     h+='<div class="sec" style="padding:8px 0 0">In each panel</div>';
   }
-  h+=t('ban','Location banner')+t('thr','Threat area')+t('play','Play area')+t('hand','Hand')+'<div class="sec" style="padding:8px 0 0">Rows in the play area (threat area sits bottom right)</div><div class="row"><button class="btn" data-a="uiRows" data-d="-1"'+(NROWS()<=1?' disabled':'')+'>−</button><button class="btn" data-a="noop" style="pointer-events:none">'+NROWS()+(NROWS()===1?' row':' rows')+'</button><button class="btn" data-a="uiRows" data-d="1"'+(NROWS()>=6?' disabled':'')+'>+</button></div>'
+  h+=t('icard','Investigator card')+t('ban','Location banner')+t('thr','Threat area')+t('play','Play area')+t('hand','Hand')+'<div class="sec" style="padding:8px 0 0">Rows in the play area (threat area sits bottom right)</div><div class="row"><button class="btn" data-a="uiRows" data-d="-1"'+(NROWS()<=1?' disabled':'')+'>−</button><button class="btn" data-a="noop" style="pointer-events:none">'+NROWS()+(NROWS()===1?' row':' rows')+'</button><button class="btn" data-a="uiRows" data-d="1"'+(NROWS()>=6?' disabled':'')+'>+</button></div>'
     +'<div class="sec" style="padding:8px 0 0">Card size in the investigator panels</div><div class="row">'+[['s','Small'],['m','Medium'],['l','Large']].map(x=>'<button class="btn'+(ui.size===x[0]?' pri':'')+'" data-a="uiSize" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
     +'<button class="btn" data-a="uiReset">Show everything</button><p class="msg" style="margin:0">These choices apply to this computer only. Hover over any card to see it full size; click it and it opens here in the right-hand column with its actions.</p></div></div></div>';
   return h;
@@ -1080,7 +1093,7 @@ function shHelp(){
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
 }
-const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames,layout:shLayout,invs:shInvs};
+const SHEET={card:shCard,loc:shLoc,pile:shPile,stat:shStat,dest:shDest,pick:shPick,bag:shBag,add:shAdd,help:shHelp,addloc:shAddLoc,ref:shRef,deckpos:shDeckPos,posnum:shPosNum,more:shMore,games:shGames,layout:shLayout,invs:shInvs,invc:shInvCard};
 
 /* ---------- render ---------- */
 function render(){
@@ -1227,6 +1240,9 @@ const ACT={
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   games(){open({t:'games'});},
   invPick(){open({t:'invs'});},
+  invCard(d){open({t:'invc',i:+d.i});},
+  invFlip(){const t=U.sheets[U.sheets.length-1];t.b=!t.b;render();},
+  invRot(){const t=U.sheets[U.sheets.length-1];t.rot=!(t.rot==null?!WIDE():t.rot);render();},
   prow(d){S.settings.prow=d.k;save();render();},
   layout(){open({t:'layout'});},
   uiTog(d){const u=UI();u[d.k]=u[d.k]?0:1;S.settings.ui=u;save();render();},
@@ -1299,6 +1315,12 @@ function hideHov(){if(hovId!==null){hovId=null;HOV.style.display='none';}}
 document.addEventListener('mouseover',e=>{
   if(!G||!WIDE()||!matchMedia('(hover:hover)').matches)return hideHov();
   const el=e.target.closest&&e.target.closest('.tile,.hc,.node,.ban,.refc');
+  if(el&&el.dataset.code){
+    const k=el.dataset.code;if(hovId==='c'+k)return;if(S.settings.img==='off'||IMG[k]===false)return hideHov();
+    const w=560,hh=w*300/419,r=el.getBoundingClientRect();let x=r.right+14;if(x+w>innerWidth-8)x=Math.max(8,r.left-14-w);
+    const y=Math.max(8,Math.min(innerHeight-hh-8,r.top-hh-14>8?r.top-hh-14:r.top));
+    hovId='c'+k;HOV.style.cssText='display:block;left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+hh+'px';HOV.innerHTML=imgTag(k,card(k).orig);return;
+  }
   if(!el||!el.dataset.id)return hideHov();
   const id=+el.dataset.id;if(id===hovId)return;
   const f0=find(id);if(!f0)return hideHov();
