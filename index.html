@@ -600,7 +600,7 @@ function scrYou(){
   const thr=Z('threat'+i),free=L?Z('atloc').filter(a=>a.loc===L.id):[];
   h+='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+i+'"><div class="sx" id="sx-thr">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr})).join('')+free.map(c=>tile(c,{cls:'thr free'})).join('')+'<button class="enct" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button>'+'</div></div>';
   const pl=Z('play'+i);
-  h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+i+'"><div class="sx'+(pl.length>3?' g2':'')+'" id="sx-play">'+(pl.length?pl.map(c=>tile(c,{arr:U.arr})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';
+  h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+i+'"><div class="sx'+((S.settings.prow||'auto')==='two'||((S.settings.prow||'auto')==='auto'&&pl.length>3)?' g2':'')+'" id="sx-play">'+(pl.length?pl.map(c=>tile(c,{arr:U.arr})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';
   h+='<div class="handbar"><div class="hrow"><button class="pri" data-a="draw">Draw · '+Z('deck'+i).length+'</button><button data-a="pile" data-z="disc'+i+'">Discard · '+Z('disc'+i).length+'</button><span class="sp"></span><button data-a="pile" data-z="deck'+i+'">Deck</button></div><div class="hand" id="sx-hand" data-a="zone" data-z="hand'+i+'">'
     +Z('hand'+i).map(c=>{const f=face(c);return '<button class="hc" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
   return h;
@@ -771,6 +771,7 @@ function scrMore(){
     +b('games','Games: continue, switch or delete','pri')+b('fs','Full screen on / off')+b('add','Import a card')+b('ref','Reference: cards, round order, actions')+b('setup','New game')+b('saveFile','Save game to a file')
     +'<label class="btn" style="justify-content:flex-start;padding:0 14px">Load game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
     +'<label class="f" style="margin-top:8px">Card images<select data-ch="imgSrc"><option value="ab"'+(S.settings.img==='ab'?' selected':'')+'>arkham.build, then ArkhamDB</option><option value="db"'+(S.settings.img==='db'?' selected':'')+'>ArkhamDB, then arkham.build</option><option value="off"'+(S.settings.img==='off'?' selected':'')+'>No images</option></select></label>'
+    +'<div class="sec" style="padding:10px 0 0">Play area on the phone</div><div class="row">'+[['one','One row'],['two','Two rows'],['auto','Automatic']].map(x=>'<button class="btn'+((S.settings.prow||'auto')===x[0]?' pri':'')+'" data-a="prow" data-k="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
     +syncHTML()+b('help','How it works')+'</div></div>';
 }
 function syncHTML(){
@@ -1199,6 +1200,7 @@ const ACT={
   },
   signOut(){if(!confirm('Sign out on this device? The game stays saved in your account.'))return;U.sheets=[];firebase.auth().signOut();},
   games(){open({t:'games'});},
+  prow(d){S.settings.prow=d.k;save();render();},
   layout(){open({t:'layout'});},
   uiTog(d){const u=UI();u[d.k]=u[d.k]?0:1;S.settings.ui=u;save();render();},
   uiInvs(d){const u=UI();u.invs=d.k;S.settings.ui=u;save();render();},
