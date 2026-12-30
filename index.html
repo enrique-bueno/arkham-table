@@ -322,7 +322,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block'
 const Z=n=>G.z[n]||(G.z[n]=[]);
 const XDNAME={'05002':'Hunch deck','90049':'Spirit deck'};
 const xdCodes=d=>{const x=d&&d.meta&&d.meta.extra_deck;return (Array.isArray(x)?x:typeof x==='string'?x.split(','):[]).map(c=>String(c).trim()).filter(Boolean);};
-const xdName=i=>(G.inv[i]&&G.inv[i].xd)||'Extra deck';
+const xdName=i=>(G.inv[i]&&G.inv[i].xd)||'Side deck';
 function find(id){for(const zn in G.z){const a=G.z[zn],i=a.findIndex(c=>c.id===id);if(i>=0)return {zone:zn,arr:a,i,inst:a[i]};}return null;}
 const inPlay=z=>/^(play|threat)\d$/.test(z)||z==='locs'||z==='atloc'||z==='att';
 function home(inst){
@@ -484,7 +484,7 @@ function slimDeck(d){
   if(d&&d.data&&d.data.slots)d=d.data;
   if(Array.isArray(d))d=d[0];
   if(!d||!d.investigator_code||!d.slots||typeof d.slots!=='object')throw new Error('That does not look like a deck.');
-  return {id:d.id,name:d.name||'Deck',investigator_code:String(d.investigator_code),slots:Array.isArray(d.slots)?{}:d.slots,meta:parseMeta(d.meta)};
+  return {id:d.id,name:d.name||'Deck',investigator_code:String(d.investigator_code),slots:Array.isArray(d.slots)?{}:d.slots,meta:parseMeta(d.meta),side:d.side||(d.sideSlots&&!Array.isArray(d.sideSlots)?d.sideSlots:{})};
 }
 function newGame(o){
   const g={scn:o.scn,diff:o.diff,round:1,uid:1,ni:(o.decks||[]).filter(Boolean).length||1,active:0,doom:0,inv:[],z:{},
@@ -534,7 +534,7 @@ function newGame(o){
     }
     shuffle(Z('deck'+i));
     const xd=xdCodes(d);
-    if(xd.length){g.inv[i].xd=XDNAME[d.investigator_code]||XDNAME[front]||'Extra deck';xd.forEach(code=>Z('xdeck'+i).push(mk(code,ow)));shuffle(Z('xdeck'+i));}
+    if(xd.length){g.inv[i].xd=XDNAME[d.investigator_code]||XDNAME[front]||'Side deck';xd.forEach(code=>Z('xdeck'+i).push(mk(code,ow)));shuffle(Z('xdeck'+i));}
     if(o.hands)drawTo(i,5);
   });
   g.active=Math.max(0,g.inv.findIndex(Boolean));
@@ -840,7 +840,7 @@ function keepDeck(data,src,noUpdate){
   else{id=gid();S.decks[id]={id,name:data.name||'Deck',src,data,made:Date.now()};if(src)S.decks[id].orig=deckSig(data);}
   decksChanged();return id;
 }
-const deckLine=k=>{const d=S.decks[k],iv=card(d.data.investigator_code),xp=deckXp(d.data),xn=xdCodes(d.data).length;return esc(iv.n||'Investigator')+' · '+deckCount(d.data)+' cards'+(xn?' + '+xn+' in the '+(XDNAME[d.data.investigator_code]||'extra deck').toLowerCase():'')+(xp?' · '+xp+' XP':'');};
+const deckLine=k=>{const d=S.decks[k],iv=card(d.data.investigator_code),xp=deckXp(d.data),xn=xdCodes(d.data).length;return esc(iv.n||'Investigator')+' · '+deckCount(d.data)+' cards'+(xn?' + '+xn+' in the '+(XDNAME[d.data.investigator_code]||'side deck').toLowerCase():'')+(xp?' · '+xp+' XP':'');};
 function shDecks(){
   const ids=Object.keys(S.decks).sort((a,b)=>(S.decks[a].name||'').localeCompare(S.decks[b].name||''));
   let h='<div class="sheet"><h2>Decks<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">';
@@ -870,7 +870,13 @@ function shDeck(s){
     });
   });
   const xc=xdCodes(d.data);
-  if(xc.length){const cnt={};xc.forEach(k=>{cnt[k]=(cnt[k]||0)+1;});h+='<div class="sec" style="padding:8px 0 0">'+esc(XDNAME[ic]||'Extra deck')+' ('+xc.length+')</div>';Object.keys(cnt).sort((x,y)=>nm(x).localeCompare(nm(y))).forEach(k=>{h+='<button class="btn" style="justify-content:flex-start" data-a="cardV" data-code="'+esc(k)+'"><b style="min-width:30px;text-align:left">'+cnt[k]+'×</b><span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm(k))+pips(k)+'</span></button>';});}
+  const xn=XDNAME[ic]||'Side deck',cnt={};xc.forEach(k=>{cnt[k]=(cnt[k]||0)+1;});
+  if(xc.length||s.edit)h+='<div class="sec" style="padding:8px 0 0">'+esc(xn)+' ('+xc.length+')</div>';
+  Object.keys(cnt).sort((x,y)=>nm(x).localeCompare(nm(y))).forEach(k=>{
+    if(s.edit)h+='<div style="display:flex;gap:6px;align-items:center;width:100%"><button class="btn" style="flex:1 1 auto;min-width:0;justify-content:flex-start" data-a="cardV" data-code="'+esc(k)+'"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm(k))+'</span>'+pips(k)+'</button><span class="step" style="flex:none;background:#120c07;border:1px solid #7fd6ff;height:48px"><button data-a="sideQty" data-code="'+esc(k)+'" data-d="-1" aria-label="One fewer '+esc(nm(k))+' in the side deck">−</button><b style="min-width:26px;text-align:center">'+cnt[k]+'</b><button data-a="sideQty" data-code="'+esc(k)+'" data-d="1" aria-label="One more '+esc(nm(k))+' in the side deck">+</button></span></div>';
+    else h+='<button class="btn" style="justify-content:flex-start" data-a="cardV" data-code="'+esc(k)+'"><b style="min-width:30px;text-align:left">'+cnt[k]+'×</b><span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm(k))+pips(k)+'</span></button>';});
+  if(s.edit&&!xc.length){const sn=Object.values(d.data.side||{}).reduce((n,q)=>n+(+q||0),0);
+    h+='<p class="msg" style="margin:0">Empty. Use “Side” next to a card in the search below to add it here.</p>'+(sn?'<button class="btn" data-a="sideUse">Use the side deck from ArkhamDB ('+sn+(sn===1?' card)':' cards)')+'</button>':'');}
   if(s.edit)h+='<div class="sec" style="padding:10px 0 0">Add a card</div><label class="f">Name or card number<input id="dkQ" value="'+esc(s.q||'')+'" placeholder="e.g. Lucky! or 01080" autocapitalize="off" autocorrect="off"></label><div class="list" id="dkR" style="flex:none;overflow:visible">'+deckResults(s.q||'')+'</div>';
   else h+='<p class="msg" style="margin:0">Changes here apply to new games. A game already in play keeps the deck it started with.</p>';
   return h+'</div></div></div>';
@@ -880,7 +886,7 @@ function deckResults(q){
   const out=[];
   for(const k of Object.keys(CARDS)){const c=CARDS[k];if(c.u||!c.n||c.e||'aes'.indexOf(c.t)<0)continue;if(c.n.toLowerCase().indexOf(q)>=0||k.indexOf(q)===0){out.push(k);if(out.length>=40)break;}}
   out.sort((a,b)=>CARDS[a].n.localeCompare(CARDS[b].n)||(CARDS[a].x||0)-(CARDS[b].x||0));
-  let h='';out.forEach(k=>{const c=CARDS[k];h+='<div style="display:flex;gap:6px;width:100%"><button class="btn" style="flex:1 1 auto;min-width:0" data-a="deckAdd" data-code="'+k+'"><span style="flex:1;text-align:left">+ '+esc(c.n)+'</span><small style="color:var(--mut)">'+TYPE[c.t]+(c.x?' · '+c.x+' XP':'')+'</small></button><button class="btn" style="flex:0 0 64px;padding:0;justify-content:center" data-a="cardV" data-code="'+k+'">View</button></div>';});
+  let h='';out.forEach(k=>{const c=CARDS[k];h+='<div style="display:flex;gap:6px;width:100%"><button class="btn" style="flex:1 1 auto;min-width:0" data-a="deckAdd" data-code="'+k+'"><span style="flex:1;text-align:left">+ '+esc(c.n)+'</span><small style="color:var(--mut)">'+TYPE[c.t]+(c.x?' · '+c.x+' XP':'')+'</small></button><button class="btn" style="flex:0 0 64px;padding:0;justify-content:center" data-a="cardV" data-code="'+k+'">View</button><button class="btn" style="flex:0 0 64px;padding:0;justify-content:center;border-color:#7fd6ff;color:#bfeaff" data-a="sideQty" data-code="'+k+'" data-d="1" aria-label="Add '+esc(c.n)+' to the side deck">Side</button></div>';});
   return h||'<p class="msg" style="margin:0">No player cards found.</p>';
 }
 function shCardV(s){
@@ -1032,6 +1038,7 @@ function cardActions(f){
     else if(mine)out.push(B('toHand','Hand','pri'),B('play','Play'));
     else out.push(B('toDrawn','Threat area','pri'));
   }
+  if(mine&&!inst.hn&&/^(hand|deck|disc)\d$/.test(z))out.push(B('toSide',esc(xdName(+inst.o[1]))));
   out.push(B('dest','Move'),inst.at!=null?B('detach','Detach'):B('attach','Attach'));
   return out;
 }
@@ -1069,8 +1076,8 @@ function zoneName(z){const x=z.match(/^xdeck(\d)$/);if(x)return xdName(+x[1]);co
 function shPile(s){
   const a=Z(s.z).slice().reverse(),xd=/^xdeck\d$/.test(s.z),hidden=/^deck\d$/.test(s.z)||s.z==='enc';
   let h='<div class="sheet"><h2>'+esc(zoneName(s.z))+' · '+a.length+'<button class="x" data-a="close" aria-label="Close">✕</button></h2>';
-  if(hidden)h+='<div class="row"><button class="btn" data-a="shuffle" data-z="'+s.z+'">Shuffle</button>'+(s.z==='enc'?'<button class="btn" data-a="reshuffle">Shuffle discard in</button>':'<button class="btn" data-a="reshuffleP" data-z="'+s.z+'">Shuffle discard in</button>')+'</div>';
-  if(xd)h+='<div class="row"><button class="btn pri" data-a="xReveal" data-z="'+s.z+'"'+(a.length?'':' disabled')+'>Reveal the top card</button><button class="btn" data-a="shuffle" data-z="'+s.z+'">Shuffle</button></div>';
+  if(hidden)h+='<div class="row"><button class="btn" data-a="shuffle" data-z="'+s.z+'">Shuffle</button>'+(s.z==='enc'?'<button class="btn" data-a="reshuffle">Shuffle discard in</button>':'<button class="btn" data-a="reshuffleP" data-z="'+s.z+'">Shuffle discard in</button>')+(/^deck\d$/.test(s.z)&&!G.z['x'+s.z]?'<button class="btn" data-a="sideNew" data-z="x'+s.z+'">Add a side deck</button>':'')+'</div>';
+  if(xd)h+='<div class="row"><button class="btn pri" data-a="xReveal" data-z="'+s.z+'"'+(a.length?'':' disabled')+'>Reveal the top card</button><button class="btn" data-a="shuffle" data-z="'+s.z+'">Shuffle</button>'+(a.length?'':'<button class="btn" data-a="sideGone" data-z="'+s.z+'">Remove side deck</button>')+'</div>';
   h+='<div class="grid" id="sy-pile">'+(a.length?a.map(c=>tile(c,{w:124,h:104})).join(''):'<p class="msg">Empty.</p>')+'</div>';
   if(xd)h+='<p class="msg" style="margin:0">Shown top first. A revealed card goes to your hand with a tag, so you can play it or send it back to the bottom.</p>';
   if(hidden)h+='<p class="msg" style="margin:0">Shown top first. Looking does not shuffle.</p>';
@@ -1200,6 +1207,7 @@ function shHelp(){
    +'<li><b>Back</b>: your phone’s back gesture closes whatever is open; at the main screen, swipe back twice to leave.</li>'
    +'<li><b>Sync</b>: sign in with Google once on each device. When two of your devices have the app open they link directly, and a move on one shows on the other almost at once. Press Save to store your games in your account; the app also saves when you leave it with unsaved changes. Each device stays on the game you opened on it. If you make moves on two devices at the same moment, both are kept and combined.</li>'
    +'<li><b>On a computer</b>: the map and your investigators are on the left, and the right-hand column shows the scenario, or the card you clicked with its actions. Use Layout in the top bar to choose which parts show. Hover over a card to see it full size.</li>'
+   +'<li><b>Side deck</b>: any investigator can have a second deck. Build it in Decks, or in a game open the Deck pile and press Add a side deck.</li>'
    +'<li><b>Decks</b>: import decks from ArkhamDB, look through them, and add, remove or upgrade cards. Pick one of them when you set up a game.</li>'
    +'<li><b>Games</b>: every game you set up is kept under More → Games until you delete it. Tap one to continue it; starting a new game never overwrites an old one.</li>'
    +'<li><b>Undo</b> is the round button in the middle of the bottom bar; it turns into the green tick while you are choosing a target. <b>Full screen</b> is under More. The game saves itself in this browser after every change.</li></ul></div></div>';
@@ -1299,9 +1307,9 @@ const ACT={
   flip(d){mut(()=>{const f=find(+d.id);if(!f)return;const c=f.inst;c.fl=!c.fl;if(!c.fl&&'lm'.indexOf(card(c.c).t)>=0&&f.zone==='locs')reveal(c);});},
   exhaust(d){mut(()=>{const f=find(+d.id);if(f)f.inst.ex=!f.inst.ex;});},
   draw(){const i=G.active;mut(()=>{if(!drawTo(i,1))toast('Deck is empty');});},
-  play(d){const f=find(+d.id);if(!f)return;const i=/^p[01]$/.test(f.inst.o)?+f.inst.o[1]:G.active;U.sheets.pop();mut(()=>{send(+d.id,'play'+i,{fl:false});});},
+  play(d){const f=find(+d.id);if(!f)return;const i=/^p\d$/.test(f.inst.o)?+f.inst.o[1]:G.active;U.sheets.pop();mut(()=>{send(+d.id,'play'+i,{fl:false});});},
   discard(d){const f=find(+d.id);if(!f)return;U.sheets.pop();mut(()=>{send(+d.id,home(f.inst).disc);});toast('Discarded '+face(f.inst).name);},
-  toHand(d){const f=find(+d.id);if(!f)return;const i=/^p[01]$/.test(f.inst.o)?+f.inst.o[1]:G.active;U.sheets.pop();mut(()=>{send(+d.id,'hand'+i);});},
+  toHand(d){const f=find(+d.id);if(!f)return;const i=/^p\d$/.test(f.inst.o)?+f.inst.o[1]:G.active;U.sheets.pop();mut(()=>{send(+d.id,'hand'+i);});},
   toDrawn(d){U.sheets.pop();mut(()=>{send(+d.id,'threat'+G.active,{fl:false});});toast('In '+G.inv[G.active].name+'’s threat area');},
   toMap(d){U.sheets=[];U.tab='map';mut(()=>{const c=send(+d.id,'locs');U.sel=c.id;});},
   toLoc(d){U.sheets=U.sheets.filter(s=>s.t!=='dest'&&s.t!=='card');locPick('Which location?',+d.id,'toLoc');},
@@ -1320,10 +1328,13 @@ const ACT={
     toast(m==='shuf'?'Shuffled into the '+zoneLabel(s.z).toLowerCase():m==='pos'?'Placed '+s.n+' from the top':m==='bottom'?'Placed on the bottom':'Placed on top');},
   destGo(d){const id=+d.id,z=d.z;U.sheets=U.sheets.filter(s=>s.t!=='dest'&&!(s.t==='card'&&s.id===id));mut(()=>{send(id,z,{bottom:!!d.bottom,fl:false});if(d.shuf)shuffle(Z(z));});toast('Moved to '+zoneName(z).toLowerCase());},
   attach(d){startPend({kind:'attach',id:+d.id});},
-  detach(d){const f=find(+d.id);if(!f)return;mut(()=>{const i=/^p[01]$/.test(f.inst.o)?+f.inst.o[1]:null;send(+d.id,i!=null?'play'+i:'threat'+G.active);});toast('Detached');},
+  detach(d){const f=find(+d.id);if(!f)return;mut(()=>{const i=/^p\d$/.test(f.inst.o)?+f.inst.o[1]:null;send(+d.id,i!=null?'play'+i:'threat'+G.active);});toast('Detached');},
   pickGo(d){const s=U.sheets.pop();PICK[s.on](s.arg,+d.v);},
   advance(d){mut(()=>{const f=find(+d.id);if(!f)return;const c=f.arr.splice(f.i,1)[0];delete c.fl;f.arr.unshift(c);});toast('Next card is on top');},
   shuffle(d){mut(()=>{shuffle(Z(d.z));});toast('Shuffled');},
+  sideNew(d){mut(()=>{Z(d.z);});U.sheets=[];open({t:'pile',z:d.z});toast('Side deck added. Open a card and press Side deck to put it there');},
+  sideGone(d){if(Z(d.z).length)return;U.sheets=[];mut(()=>{delete G.z[d.z];});},
+  toSide(d){const f=find(+d.id);if(!f)return;const i=f.inst.o[1];U.sheets.pop();mut(()=>{f.arr.splice(f.i,1);place(f.inst,'xdeck'+i,{from:f.zone});});toast('Put on top of the '+xdName(+i).toLowerCase());},
   xReveal(d){const i=d.z.slice(-1);let c;mut(()=>{c=Z(d.z).pop();if(c){place(c,'hand'+i,{from:d.z});c.hn=1;}});if(c){U.sheets=[];toast('Revealed '+card(c.c).n);open({t:'card',id:c.id});}},
   xBack(d){const f=find(+d.id);if(!f)return;const i=f.zone.slice(-1);mut(()=>{f.arr.splice(f.i,1);place(f.inst,'xdeck'+i,{from:f.zone,bottom:true});});U.sheets=[];toast('Put on the bottom of the '+xdName(+i).toLowerCase());render();},
   reshuffle(){mut(()=>{while(Z('encd').length)Z('enc').push(Z('encd').pop());shuffle(Z('enc'));});toast('Discard shuffled into the encounter deck');},
@@ -1358,6 +1369,10 @@ const ACT={
   deckImport(){const src=($('#dkSrc')||{}).value||'';U.dkMsg='Fetching…';render();fetchDeck(src).then(data=>{const id=keepDeck(data,src);U.dkMsg='Imported “'+S.decks[id].name+'”.';render();},e=>{U.dkMsg=e.message||'Could not read that deck.';render();});},
   deckEdit(){const t=U.sheets[U.sheets.length-1],d=S.decks[t.id];t.edit=!t.edit;t.xp0=t.edit?deckXp(d.data):null;t.q='';render();},
   deckQty(d){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;const n=Math.max(0,(+x.data.slots[d.code]||0)+(+d.d));if(n)x.data.slots[d.code]=n;else delete x.data.slots[d.code];decksChanged();render();},
+  sideQty(d){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;const l=xdCodes(x.data).slice();if(+d.d>0){l.push(d.code);toast('Added '+card(d.code).n+' to the side deck');}else{const i=l.indexOf(d.code);if(i>=0)l.splice(i,1);}
+    const m=x.data.meta&&typeof x.data.meta==='object'&&!Array.isArray(x.data.meta)?x.data.meta:{};x.data.meta=Object.assign({},m,{extra_deck:l.join(',')});decksChanged();render();},
+  sideUse(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;const l=[];Object.keys(x.data.side||{}).forEach(k=>{for(let n=0;n<(+x.data.side[k]||0);n++)l.push(k);});
+    const m=x.data.meta&&typeof x.data.meta==='object'&&!Array.isArray(x.data.meta)?x.data.meta:{};x.data.meta=Object.assign({},m,{extra_deck:l.join(',')});decksChanged();render();},
   deckAdd(d){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x)return;x.data.slots[d.code]=(+x.data.slots[d.code]||0)+1;decksChanged();toast('Added '+card(d.code).n);render();},
   deckDel(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x||!confirm('Delete the deck "'+x.name+'"? Games already set up with it are not affected.'))return;delete S.decks[t.id];U.sheets.pop();decksChanged();render();},
   deckRe(){const t=U.sheets[U.sheets.length-1],x=S.decks[t.id];if(!x||!x.src||!confirm('Fetch this deck again from its link? Changes you made here will be replaced.'))return;toast('Fetching…');fetchDeck(x.src).then(data=>{x.data=data;x.orig=deckSig(data);x.name=data.name||x.name;decksChanged();render();toast('Deck updated');},e=>toast(e.message||'Could not fetch the deck'));},
