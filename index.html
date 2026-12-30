@@ -82,6 +82,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .hc{flex:none;height:100%;aspect-ratio:300/419;margin-left:-13%;border-radius:8px;overflow:hidden;position:relative;background:#efe6cf;color:#2a2118;box-shadow:-3px 0 8px #000a}
 .hc:first-child{margin-left:0}
 .hc img,.big img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.hc.hn{box-shadow:0 0 0 3px #7fd6ff}
+.hc.hn::after{content:attr(data-tag);position:absolute;right:4px;bottom:6px;background:#7fd6ff;color:#06202a;font:700 11px system-ui;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:6px}
 .hc span{position:absolute;left:6px;top:8px;writing-mode:vertical-rl;font:700 17px/1 var(--serif);white-space:nowrap}
 .nav{flex:none;height:64px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;background:var(--wood);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .nav button{width:56px;height:52px}
@@ -318,10 +320,13 @@ function mut(fn){UNDO.push(JSON.stringify(G));if(UNDO.length>60)UNDO.shift();fn(
 function undo(){if(!UNDO.length)return toast('Nothing to undo');G=JSON.parse(UNDO.pop());S.ts=G.ts=NOW();render();save();schedulePush();toast('Undone');}
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2400);}
 const Z=n=>G.z[n]||(G.z[n]=[]);
+const XDNAME={'05002':'Hunch deck','90049':'Spirit deck'};
+const xdCodes=d=>{const x=d&&d.meta&&d.meta.extra_deck;return (Array.isArray(x)?x:typeof x==='string'?x.split(','):[]).map(c=>String(c).trim()).filter(Boolean);};
+const xdName=i=>(G.inv[i]&&G.inv[i].xd)||'Extra deck';
 function find(id){for(const zn in G.z){const a=G.z[zn],i=a.findIndex(c=>c.id===id);if(i>=0)return {zone:zn,arr:a,i,inst:a[i]};}return null;}
 const inPlay=z=>/^(play|threat)\d$/.test(z)||z==='locs'||z==='atloc'||z==='att';
 function home(inst){
-  if(inst.o==='p0'||inst.o==='p1'){const i=inst.o[1];return {deck:'deck'+i,disc:'disc'+i,hand:'hand'+i};}
+  if(/^p\d$/.test(inst.o||'')){const i=inst.o[1];return {deck:'deck'+i,disc:'disc'+i,hand:'hand'+i};}
   if(inst.o==='enc')return {deck:'enc',disc:'encd'};
   if(inst.o==='agenda'||inst.o==='act')return {deck:inst.o,disc:'aside'};
   return {deck:'aside',disc:'aside'};
@@ -366,6 +371,7 @@ function place(inst,zone,o){
   if(zone!=='locs'){if(o.from==='locs')dropAttached(inst);delete inst.mx;delete inst.my;}
   if(o.at!=null)inst.at=o.at;
   if(o.loc!=null)inst.loc=o.loc;
+  if(!/^hand\d$/.test(zone))delete inst.hn;
   if(o.bottom)Z(zone).unshift(inst);else Z(zone).push(inst);
 }
 function send(id,zone,o){const f=find(id);if(!f)return null;f.arr.splice(f.i,1);place(f.inst,zone,Object.assign({from:f.zone},o));return f.inst;}
@@ -527,6 +533,8 @@ function newGame(o){
       if(c.b&&n)for(const [bc,bn] of c.b)if(!Z('aside').some(b=>b.c===bc&&b.o===ow))for(let q=0;q<bn;q++)Z('aside').push(mk(bc,ow));
     }
     shuffle(Z('deck'+i));
+    const xd=xdCodes(d);
+    if(xd.length){g.inv[i].xd=XDNAME[d.investigator_code]||XDNAME[front]||'Extra deck';xd.forEach(code=>Z('xdeck'+i).push(mk(code,ow)));shuffle(Z('xdeck'+i));}
     if(o.hands)drawTo(i,5);
   });
   g.active=Math.max(0,g.inv.findIndex(Boolean));
@@ -645,8 +653,8 @@ function scrYou(){
   h+='<div class="lane thr" aria-label="Threat area" data-a="zone" data-z="threat'+i+'"><div class="sx" id="sx-thr">'+thr.map(c=>tile(c,{cls:'thr',arr:U.arr})).join('')+free.map(c=>tile(c,{cls:'thr free'})).join('')+'<button class="enct" data-a="encDraw" aria-label="Draw an encounter card into this threat area">Encounter<b>'+Z('enc').length+'</b>draw</button>'+'</div></div>';
   const pl=Z('play'+i);
   h+='<div class="lane" aria-label="Play area" data-a="zone" data-z="play'+i+'"><div class="sx'+((S.settings.prow||'auto')==='two'||((S.settings.prow||'auto')==='auto'&&pl.length>3)?' g2':'')+'" id="sx-play">'+(pl.length?pl.map(c=>tile(c,{arr:U.arr})).join(''):'<span class="empty">PLAY AREA</span>')+'</div></div>';
-  h+='<div class="handbar"><div class="hrow"><button class="pri" data-a="draw" data-z="deck'+i+'">Draw · '+Z('deck'+i).length+'</button><button data-a="pile" data-z="disc'+i+'">Discard · '+Z('disc'+i).length+'</button><span class="sp"></span><button data-a="pile" data-z="deck'+i+'">Deck</button></div><div class="hand" id="sx-hand" data-a="zone" data-z="hand'+i+'">'
-    +Z('hand'+i).map(c=>{const f=face(c);return '<button class="hc" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
+  h+='<div class="handbar"><div class="hrow"><button class="pri" data-a="draw" data-z="deck'+i+'">Draw · '+Z('deck'+i).length+'</button><button data-a="pile" data-z="disc'+i+'">Discard · '+Z('disc'+i).length+'</button><span class="sp"></span>'+(G.z['xdeck'+i]?'<button data-a="pile" data-z="xdeck'+i+'" style="border-color:#7fd6ff;color:#bfeaff">'+esc(xdName(i).split(' ')[0])+' · '+Z('xdeck'+i).length+'</button>':'')+'<button data-a="pile" data-z="deck'+i+'">Deck</button></div><div class="hand" id="sx-hand" data-a="zone" data-z="hand'+i+'">'
+    +Z('hand'+i).map(c=>{const f=face(c);return '<button class="hc'+(c.hn?' hn" data-tag="'+esc(xdName(+c.o[1]).split(' ')[0]):'')+'" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+(c.hn?', revealed from the '+esc(xdName(+c.o[1]).toLowerCase()):'')+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
   return h;
 }
 function scrMap(){
@@ -785,8 +793,8 @@ function deskInv(k){
     }
     h+='</div>';
   }
-  if(ui.hand)h+='<div class="ihand" style="height:'+Math.round(168*z)+'px"><div class="hbt"><button class="pri" data-a="draw" data-z="deck'+k+'">Draw · '+Z('deck'+k).length+'</button><button data-a="pile" data-z="disc'+k+'">Discard · '+Z('disc'+k).length+'</button><button data-a="pile" data-z="deck'+k+'">Deck</button></div><div class="hand" id="sx-hand'+k+'" data-a="zone" data-z="hand'+k+'">'
-    +Z('hand'+k).map(c=>{const f=face(c);return '<button class="hc" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
+  if(ui.hand)h+='<div class="ihand" style="height:'+Math.round(168*z)+'px"><div class="hbt"><button class="pri" data-a="draw" data-z="deck'+k+'">Draw · '+Z('deck'+k).length+'</button><button data-a="pile" data-z="disc'+k+'">Discard · '+Z('disc'+k).length+'</button><button data-a="pile" data-z="deck'+k+'">Deck</button>'+(G.z['xdeck'+k]?'<button data-a="pile" data-z="xdeck'+k+'" style="border-color:#7fd6ff;color:#bfeaff">'+esc(xdName(k).split(' ')[0])+' · '+Z('xdeck'+k).length+'</button>':'')+'</div><div class="hand" id="sx-hand'+k+'" data-a="zone" data-z="hand'+k+'">'
+    +Z('hand'+k).map(c=>{const f=face(c);return '<button class="hc'+(c.hn?' hn" data-tag="'+esc(xdName(+c.o[1]).split(' ')[0]):'')+'" data-a="card" data-id="'+c.id+'" aria-label="'+esc(f.name)+(c.hn?', revealed from the '+esc(xdName(+c.o[1]).toLowerCase()):'')+'"><span>'+esc(f.name)+'</span>'+imgTag(f.k,f.alt)+'</button>';}).join('')+'</div></div>';
   return h+'</section>';
 }
 function scrDesk(){
@@ -812,7 +820,7 @@ function shInvs(){
 /* ---------- decks ---------- */
 const deckCount=d=>Object.values(d.slots).reduce((a,b)=>a+(+b||0),0);
 const deckXp=d=>Object.keys(d.slots).reduce((a,k)=>a+(card(k).x||0)*(+d.slots[k]||0),0);
-const deckSig=d=>JSON.stringify(canon({i:d.investigator_code,s:d.slots}));
+const deckSig=d=>JSON.stringify(canon({i:d.investigator_code,s:d.slots,x:xdCodes(d).slice().sort()}));
 /* look at the deck's link again; if the version there is not the one last fetched, take it */
 async function refreshDeck(id){
   const x=S.decks[id];if(!x||!x.src)return 'none';
@@ -832,7 +840,7 @@ function keepDeck(data,src,noUpdate){
   else{id=gid();S.decks[id]={id,name:data.name||'Deck',src,data,made:Date.now()};if(src)S.decks[id].orig=deckSig(data);}
   decksChanged();return id;
 }
-const deckLine=k=>{const d=S.decks[k],iv=card(d.data.investigator_code),xp=deckXp(d.data);return esc(iv.n||'Investigator')+' · '+deckCount(d.data)+' cards'+(xp?' · '+xp+' XP':'');};
+const deckLine=k=>{const d=S.decks[k],iv=card(d.data.investigator_code),xp=deckXp(d.data),xn=xdCodes(d.data).length;return esc(iv.n||'Investigator')+' · '+deckCount(d.data)+' cards'+(xn?' + '+xn+' in the '+(XDNAME[d.data.investigator_code]||'extra deck').toLowerCase():'')+(xp?' · '+xp+' XP':'');};
 function shDecks(){
   const ids=Object.keys(S.decks).sort((a,b)=>(S.decks[a].name||'').localeCompare(S.decks[b].name||''));
   let h='<div class="sheet"><h2>Decks<button class="x" data-a="close" aria-label="Close">✕</button></h2><div class="scroll"><div class="list" style="flex:none;overflow:visible">';
@@ -861,6 +869,8 @@ function shDeck(s){
       else h+='<button class="btn" style="justify-content:flex-start" data-a="cardV" data-code="'+esc(k)+'"><b style="min-width:30px;text-align:left">'+sl[k]+'×</b><span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm(k))+pips(k)+'</span></button>';
     });
   });
+  const xc=xdCodes(d.data);
+  if(xc.length){const cnt={};xc.forEach(k=>{cnt[k]=(cnt[k]||0)+1;});h+='<div class="sec" style="padding:8px 0 0">'+esc(XDNAME[ic]||'Extra deck')+' ('+xc.length+')</div>';Object.keys(cnt).sort((x,y)=>nm(x).localeCompare(nm(y))).forEach(k=>{h+='<button class="btn" style="justify-content:flex-start" data-a="cardV" data-code="'+esc(k)+'"><b style="min-width:30px;text-align:left">'+cnt[k]+'×</b><span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm(k))+pips(k)+'</span></button>';});}
   if(s.edit)h+='<div class="sec" style="padding:10px 0 0">Add a card</div><label class="f">Name or card number<input id="dkQ" value="'+esc(s.q||'')+'" placeholder="e.g. Lucky! or 01080" autocapitalize="off" autocorrect="off"></label><div class="list" id="dkR" style="flex:none;overflow:visible">'+deckResults(s.q||'')+'</div>';
   else h+='<p class="msg" style="margin:0">Changes here apply to new games. A game already in play keeps the deck it started with.</p>';
   return h+'</div></div></div>';
@@ -1009,9 +1019,9 @@ function open(s){U.sheets.push(s);render();}
 function closeSheet(){U.sheets.pop();render();}
 function invLabel(i){return G.inv[i]?G.inv[i].name:'';}
 function cardActions(f){
-  const z=f.zone,inst=f.inst,c=card(inst.c),id=inst.id,mine=/^p[01]$/.test(inst.o),out=[];
+  const z=f.zone,inst=f.inst,c=card(inst.c),id=inst.id,mine=/^p\d$/.test(inst.o||''),out=[];
   const B=(a,l,cls,extra)=>'<button class="btn '+(cls||'')+'" data-a="'+a+'" data-id="'+id+'"'+(extra||'')+'>'+l+'</button>';
-  if(/^hand/.test(z))out.push(B('play','Play','pri'),B('discard','Discard'));
+  if(/^hand/.test(z)){out.push(B('play','Play','pri'),B('discard','Discard'));if(inst.hn)out.push(B('xBack','Bottom of '+esc(xdName(+z.slice(-1)).toLowerCase())));}
   else if(inPlay(z)){
     out.push(B('exhaust',inst.ex?'Ready':'Exhaust','pri'),B('flip','Flip'),B('discard','Discard'));
     if(mine)out.push(B('toHand','Hand'));
@@ -1055,12 +1065,14 @@ function shLoc(s){
   return h;
 }
 const ZNAME={enc:'Encounter deck',encd:'Encounter discard',vict:'Victory display',aside:'Set aside',rmv:'Removed from game',ref:'Scenario reference',agenda:'Agenda deck',act:'Act deck',drawn:'Drawn encounter cards'};
-function zoneName(z){const m=z.match(/^(hand|deck|disc|play|threat)(\d)$/);return m?({hand:'Hand',deck:'Deck',disc:'Discard pile',play:'Play area',threat:'Threat area'})[m[1]]:ZNAME[z]||z;}
+function zoneName(z){const x=z.match(/^xdeck(\d)$/);if(x)return xdName(+x[1]);const m=z.match(/^(hand|deck|disc|play|threat)(\d)$/);return m?({hand:'Hand',deck:'Deck',disc:'Discard pile',play:'Play area',threat:'Threat area'})[m[1]]:ZNAME[z]||z;}
 function shPile(s){
-  const a=Z(s.z).slice().reverse(),hidden=/^deck\d$/.test(s.z)||s.z==='enc';
+  const a=Z(s.z).slice().reverse(),xd=/^xdeck\d$/.test(s.z),hidden=/^deck\d$/.test(s.z)||s.z==='enc';
   let h='<div class="sheet"><h2>'+esc(zoneName(s.z))+' · '+a.length+'<button class="x" data-a="close" aria-label="Close">✕</button></h2>';
   if(hidden)h+='<div class="row"><button class="btn" data-a="shuffle" data-z="'+s.z+'">Shuffle</button>'+(s.z==='enc'?'<button class="btn" data-a="reshuffle">Shuffle discard in</button>':'<button class="btn" data-a="reshuffleP" data-z="'+s.z+'">Shuffle discard in</button>')+'</div>';
+  if(xd)h+='<div class="row"><button class="btn pri" data-a="xReveal" data-z="'+s.z+'"'+(a.length?'':' disabled')+'>Reveal the top card</button><button class="btn" data-a="shuffle" data-z="'+s.z+'">Shuffle</button></div>';
   h+='<div class="grid" id="sy-pile">'+(a.length?a.map(c=>tile(c,{w:124,h:104})).join(''):'<p class="msg">Empty.</p>')+'</div>';
+  if(xd)h+='<p class="msg" style="margin:0">Shown top first. A revealed card goes to your hand with a tag, so you can play it or send it back to the bottom.</p>';
   if(hidden)h+='<p class="msg" style="margin:0">Shown top first. Looking does not shuffle.</p>';
   return h+'</div>';
 }
@@ -1095,7 +1107,7 @@ function shBag(){
   }
   return h+'</div></div>';
 }
-function zoneLabel(z){const m=z.match(/^(hand|deck|disc|play|threat)(\d)$/);return zoneName(z)+(m&&G.inv[+m[2]]&&G.ni>1?' ('+ini(G.inv[+m[2]].name)+')':'');}
+function zoneLabel(z){const m=z.match(/^(hand|deck|disc|play|threat|xdeck)(\d)$/);return zoneName(z)+(m&&G.inv[+m[2]]&&G.ni>1?' ('+ini(G.inv[+m[2]].name)+')':'');}
 function shDeckPos(s){
   const b=(m,l,c)=>'<button class="btn '+(c||'')+'" data-a="deckGo" data-m="'+m+'">'+l+'</button>';
   return '<div class="sheet low"><div class="box"><h2>Into the '+esc(zoneLabel(s.z).toLowerCase())+'</h2><div class="row">'+b('top','Top','pri')+b('bottom','Bottom')+'</div><div class="row">'+b('shuf','Shuffle in')+'<button class="btn" data-a="deckPos">Position from the top…</button></div><button class="btn" data-a="close">Cancel</button></div></div>';
@@ -1256,7 +1268,7 @@ const ACT={
       if(p.tloc==null&&!p.tz)return toast('Tap an area, a pile or a location first');
       U.pend=null;U.sheets=[];
       if(p.tloc!=null){mut(()=>{send(p.id,'atloc',{loc:p.tloc,fl:false});});return toast('Moved to '+face(locById(p.tloc)).name);}
-      if(/^deck\d$/.test(p.tz)||p.tz==='enc'){render();return open({t:'deckpos',id:p.id,z:p.tz});}
+      if(/^x?deck\d$/.test(p.tz)||p.tz==='enc'){render();return open({t:'deckpos',id:p.id,z:p.tz});}
       mut(()=>{send(p.id,p.tz,{fl:false});});return toast('Moved to '+zoneLabel(p.tz).toLowerCase());
     }
     const f=p.target!=null?find(p.target):null;
@@ -1312,6 +1324,8 @@ const ACT={
   pickGo(d){const s=U.sheets.pop();PICK[s.on](s.arg,+d.v);},
   advance(d){mut(()=>{const f=find(+d.id);if(!f)return;const c=f.arr.splice(f.i,1)[0];delete c.fl;f.arr.unshift(c);});toast('Next card is on top');},
   shuffle(d){mut(()=>{shuffle(Z(d.z));});toast('Shuffled');},
+  xReveal(d){const i=d.z.slice(-1);let c;mut(()=>{c=Z(d.z).pop();if(c){place(c,'hand'+i,{from:d.z});c.hn=1;}});if(c){U.sheets=[];toast('Revealed '+card(c.c).n);open({t:'card',id:c.id});}},
+  xBack(d){const f=find(+d.id);if(!f)return;const i=f.zone.slice(-1);mut(()=>{f.arr.splice(f.i,1);place(f.inst,'xdeck'+i,{from:f.zone,bottom:true});});U.sheets=[];toast('Put on the bottom of the '+xdName(+i).toLowerCase());render();},
   reshuffle(){mut(()=>{while(Z('encd').length)Z('enc').push(Z('encd').pop());shuffle(Z('enc'));});toast('Discard shuffled into the encounter deck');},
   reshuffleP(d){const i=d.z.slice(-1);mut(()=>{while(Z('disc'+i).length)Z('deck'+i).push(Z('disc'+i).pop());shuffle(Z('deck'+i));});toast('Discard shuffled into the deck');},
   encDraw(){const i=G.active;if(!Z('enc').length)return toast('The encounter deck is empty. Shuffle the discard in from Scenario › Deck.');let id;mut(()=>{const c=Z('enc').pop();place(c,'threat'+i,{from:'enc',fl:false});id=c.id;});open({t:'card',id});},
