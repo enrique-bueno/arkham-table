@@ -972,8 +972,8 @@ function shGames(){
 function shMore(){return '<div class="sheet">'+scrMore().replace('<div class="top"><h1>ULTIMATE ARKHAM</h1></div>','<h2>ULTIMATE ARKHAM<button class="x" data-a="close" aria-label="Close">✕</button></h2>')+'</div>';}
 function scrWelcome(){
   const n=Object.keys(S.lib).length,b=(a,l,c)=>'<button class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
-  let h='<div class="welcome"><h1>ULTIMATE ARKHAM</h1><p style="color:var(--mut);margin:0">The app runs the rules in The Gathering. Everything else is still played by hand.</p>'
-    +'<button class="btn pri" data-a="auto">The Gathering, automated</button>'
+  let h='<div class="welcome"><h1>ULTIMATE ARKHAM</h1><p style="color:var(--mut);margin:0">The app runs the rules in Night of the Zealot. Everything else is still played by hand.</p>'
+    +'<button class="btn pri" data-a="auto">Night of the Zealot, automated</button>'
     +(G?b('resume','Resume: '+esc(gameName(G)),'pri'):'')+(n?b('games',(G?'Load another game':'Continue a game')+' ('+n+')',G?'':'pri'):'')+b('setup','Set up a new game',n?'':'pri')+b('decks','Decks'+(Object.keys(S.decks).length?' ('+Object.keys(S.decks).length+')':''));
   if(HOSTED&&AUTH.user)h+=b('cloudSave',UNSAVED()?'Save to my account':'Saved to my account',UNSAVED()?'pri':'');
   h+='<label class="btn" style="width:100%;max-width:300px">Load a game from a file<input type="file" accept=".json,application/json" data-ch="loadFile" style="display:none"></label>'
